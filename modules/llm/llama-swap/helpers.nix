@@ -125,8 +125,7 @@ let
         # serve.sh hardcodes its MOE_* exports, so overrides go in right before
         # its final exec (the later export wins). Plain flags need no patch:
         # serve.sh appends "$@" to llama-server's args and the last one wins.
-        substituteInPlace $share/serve.sh --replace-fail 'exec "$SRV"' ${lib.escapeShellArg ''
-          ${lib.concatStrings (lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg (toString v)}
+        substituteInPlace $share/serve.sh --replace-fail 'exec "$SRV"' ${lib.escapeShellArg ''${lib.concatStrings (lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg (toString v)}
 ") s.env)}exec "$SRV"''}
       ''}
       ln -s ${llama-cpp-ruby-src}/moe-serve $share/moe-serve
@@ -142,7 +141,10 @@ let
       EOF
       chmod +x $out/bin/ruby-serve-${id}
     '';
+  # The llama.cpp the models run on: upstream master by default, the ruriww fork's
+  # binary (ruby-llama-server) for specs with `ruby = true` (presets.nix).
   server = lib.getExe' llama-cpp "llama-server";
+  rubyServer = lib.getExe' llama-cpp-ruby "ruby-llama-server";
 
   # Where a SEPARATE draft head runs. igpu keeps 100% of the RTX VRAM for the coder.
   draftDevice = {
@@ -179,11 +181,16 @@ let
   };
 
   # Main coder on the RTX (CUDA0), full APEX-I-NanoPlus flag set.
+  # s.ruby runs it on the ruriww fork's binary: same llama-server flags (the fork
+  # has --fit/--repack/--cache-idle-slots), plus its Qwen4Exp model-graph
+  # optimizations for the Flash family. The fork is CUDA-only, so a ruby model
+  # must not use igpu MTP drafts or Vulkan0 mmproj offload (image = false,
+  # mtp = null, offloadMMProj = false).
   coder = s: {
     inherit (s) name;
     cmd = toString (
       [
-        server
+        (if s.ruby or false then rubyServer else server)
         "--port \${PORT}"
         "-hf ${s.hf}"
       ]
