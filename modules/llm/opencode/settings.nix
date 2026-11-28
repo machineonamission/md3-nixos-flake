@@ -70,7 +70,9 @@ in
   # hand-written llama-swap provider from providers.nix on the desktop.
   ++ lib.optionals (llamaPlugin != null) [
     {
-      package = llamaPlugin;
+      # toString: a flake input carries sourceInfo metadata; the config schema
+      # wants the plain store-path string.
+      package = toString llamaPlugin;
       options = import ./llama-plugin.nix { inherit lib catalog; };
     }
   ];
