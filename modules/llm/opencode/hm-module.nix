@@ -34,6 +34,7 @@ let
   home = config.home.homeDirectory;
   secrets = "${home}/.config/opencode/secrets";
   catalog = import ../models { inherit lib; };
+  llamaPlugin = cfg.llamaPlugin;
 in
 {
   options.m2.opencode = {
@@ -58,6 +59,19 @@ in
         (./default.nix); the tablet keeps nixpkgs' unless it overrides it.
       '';
     };
+    llamaPlugin = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      example = lib.literalExpression "inputs.opencode-llama";
+      description = ''
+        Path to the opencode-llama plugin source (github:machineonamission/opencode-llama,
+        flake input with flake=false). When set, the plugin registers the
+        llama-swap provider itself (live discovery from the server, catalog
+        patched from ./llama-plugin.nix) and the hand-written llama-swap
+        provider in providers.nix is omitted. null keeps the hand-written
+        provider (tablet).
+      '';
+    };
   };
 
   config = {
@@ -71,6 +85,7 @@ in
           catalog
           home
           secrets
+          llamaPlugin
           ;
         flavor = cfg.host;
         inherit (cfg.package) version;

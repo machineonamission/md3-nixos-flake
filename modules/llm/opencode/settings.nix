@@ -20,6 +20,9 @@
   secrets,
   flavor ? "desktop",
   version,
+  # path to the opencode-llama plugin (flake input, desktop); null = no plugin,
+  # the llama-swap provider stays hand-written in providers.nix (tablet).
+  llamaPlugin ? null,
 }:
 let
   permissions = import ./permissions.nix { };
@@ -46,7 +49,10 @@ in
     };
   };
 
-  providers = import ./providers.nix { inherit lib catalog; };
+  providers = import ./providers.nix {
+    inherit lib catalog;
+    viaPlugin = llamaPlugin != null;
+  };
 
   plugins = [
     "@plannotator/opencode"
@@ -59,6 +65,14 @@ in
     "@nandoblanco/opencode-local-backup"
     "opencode-models-discovery@latest" # only the llama-server provider uses it now
     "https://github.com/machineonamission/opencode-resume-plugin" # shared now (was desktop-local path); private repo — needs a gh/git credential on each machine
+  ]
+  # llama-swap model discovery (limits, caps, effort variants) — replaces the
+  # hand-written llama-swap provider from providers.nix on the desktop.
+  ++ lib.optionals (llamaPlugin != null) [
+    {
+      package = llamaPlugin;
+      options = import ./llama-plugin.nix { inherit lib catalog; };
+    }
   ];
 
   # Project files are looked up per project; the last one is this config dir's.
