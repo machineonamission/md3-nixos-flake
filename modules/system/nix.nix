@@ -11,6 +11,13 @@
     # gtk2 (final release 2020) is marked broken ahead of its removal in 27.05;
     # downgrade that to a warning until the apps still using it migrate.
     problems.handlers."gtk+".broken = "warn";
+
+    # Rider is flagged insecure by the nixpkgs CVE DB (2026-11: CVE-2026-111497,
+    # CVE-2026-114938, https://github.com/NixOS/nixpkgs/issues/590447) and is the
+    # only rider in nixpkgs, so allow it. On a nixpkgs bump that changes rider's
+    # version the build fails again naming the new string — update it then (or
+    # drop the entry once the CVEs are patched).
+    permittedInsecurePackages = [ "rider-2026.2.4" ];
   };
 
   nix.settings = {
