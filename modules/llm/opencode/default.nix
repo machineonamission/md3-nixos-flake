@@ -26,7 +26,12 @@
 #
 # Check what OpenCode actually loaded (the background service caches config,
 # so use a private server):  opencode debug config --standalone
-{ lib, pkgs, inputs, ... }:
+{
+  lib,
+  pkgs,
+  inputs,
+  ...
+}:
 let
   # Upstream's flake (flake.nix input `opencode`), not nixpkgs, which lags
   # several releases. Bump: change the tag in flake.nix, `nix flake update opencode`.
@@ -43,19 +48,19 @@ let
   # Workaround 2: upstream doesn't ship the config JSON schema, which
   # home-manager's programs.opencode.validateFiles.config needs as
   # passthru.jsonschema.config. Generated the same way nixpkgs does.
-  opencode =
-    (opencodePkgs.opencode.override { inherit node_modules; }).overrideAttrs
-      (finalAttrs: old: {
-        postBuild = (old.postBuild or "") + ''
-          bun --bun ../schema/script/config-schema.ts config.json
-        '';
-        postInstall = (old.postInstall or "") + ''
-          install -Dm644 config.json $out/share/config.json
-        '';
-        passthru = old.passthru // {
-          jsonschema.config = "${finalAttrs.finalPackage}/share/config.json";
-        };
-      });
+  opencode = (opencodePkgs.opencode.override { inherit node_modules; }).overrideAttrs (
+    finalAttrs: old: {
+      postBuild = (old.postBuild or "") + ''
+        bun --bun ../schema/script/config-schema.ts config.json
+      '';
+      postInstall = (old.postInstall or "") + ''
+        install -Dm644 config.json $out/share/config.json
+      '';
+      passthru = old.passthru // {
+        jsonschema.config = "${finalAttrs.finalPackage}/share/config.json";
+      };
+    }
+  );
 
   # Workaround 3: the desktop app bundles the CLI. Upstream's desktop.nix stages
   # it in $OPENCODE_CLI_DIST, but packages/desktop/script/build.ts ignores that
@@ -82,5 +87,9 @@ in
   home-manager.users.melody = {
     imports = [ ./hm-module.nix ];
     m2.opencode.package = opencode;
+    # opencode-llama: live llama-swap provider (replaces the hand-written
+    # llama-swap block in providers.nix on the desktop; tablet skips it by
+    # leaving the option null). See modules/llm/opencode/llama-plugin.nix.
+    m2.opencode.llamaPlugin = inputs.opencode-llama;
   };
 }

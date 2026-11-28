@@ -34,6 +34,15 @@
       url = "git+file:///home/melody/Projects/ruby-llamacppfork?ref=nix-compat";
       flake = false;
     };
+    # OpenCode plugin for live llama-swap model discovery (limits, caps,
+    # effort variants) -> modules/llm/opencode/{llama-plugin.nix,default.nix}.
+    # Private GitHub repo and nix has no token, so this tracks the local
+    # checkout's committed HEAD (same trick as llama-cpp-ruby). Bump: commit +
+    # push in ~/Projects/opencode-llama, then `nix flake update opencode-llama`.
+    opencode-llama = {
+      url = "git+file:///home/melody/Projects/opencode-llama?ref=main";
+      flake = false;
+    };
   };
 
   outputs =

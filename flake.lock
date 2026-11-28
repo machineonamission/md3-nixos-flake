@@ -120,6 +120,23 @@
         "type": "github"
       }
     },
+    "opencode-llama": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795908900,
+        "narHash": "sha256-iit4SDNqk/QXBksnm24Qq+XMtGsoArrt4Iun9lUIQxs=",
+        "ref": "main",
+        "rev": "030decee773d4ba158f7f28733c9d1d3b56e920b",
+        "revCount": 2,
+        "type": "git",
+        "url": "file:///home/melody/Projects/opencode-llama"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "file:///home/melody/Projects/opencode-llama"
+      }
+    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
@@ -127,7 +144,8 @@
         "llama-cpp-ruby": "llama-cpp-ruby",
         "nixos-flatpak": "nixos-flatpak",
         "nixpkgs-unstable": "nixpkgs-unstable",
-        "opencode": "opencode"
+        "opencode": "opencode",
+        "opencode-llama": "opencode-llama"
       }
     }
   },

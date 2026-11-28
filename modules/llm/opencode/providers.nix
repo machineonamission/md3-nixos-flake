@@ -18,7 +18,16 @@
 #   llama-swap/<id>#noreasoning   -> chat_template_kwargs.enable_thinking = false:
 #                                    no <think> at all. Must be a JSON BOOLEAN,
 #                                    llama.cpp rejects a quoted string.
-{ lib, catalog }:
+#
+# `viaPlugin` (set by settings.nix when m2.opencode.llamaPlugin is non-null):
+# the opencode-llama plugin registers the llama-swap provider itself (live
+# discovery + the catalog patched from ./llama-plugin.nix), so the hand-written
+# provider below is omitted. Model ids/variants are identical either way.
+{
+  lib,
+  catalog,
+  viaPlugin ? false,
+}:
 let
   host = "192.168.0.3"; # this desktop on the LAN (llama-swap listens on 0.0.0.0)
 
@@ -74,7 +83,9 @@ let
     }
     // effortSettings s.effort;
 in
-{
+(lib.optionalAttrs (!viaPlugin) {
+  # when the plugin drives llama-swap (desktop), it registers this provider;
+  # the tablet (plugin option left null) keeps the hand-written block.
   llama-swap = {
     name = "LLama Swap";
     package = "@opencode/ai/providers/openai-compatible";
@@ -90,7 +101,8 @@ in
     models =
       lib.mapAttrs (_: toModel) catalog.models // lib.mapAttrs (_: p: toModel p.spec) catalog.profiles;
   };
-
+})
+// {
   # Plain llama-server on :9931 (not managed by this repo): whatever it serves
   # is found by the opencode-models-discovery plugin.
   llama-server = {
