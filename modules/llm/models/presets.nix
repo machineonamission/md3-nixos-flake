@@ -240,7 +240,16 @@ let
       # window", 133398 + 20000 cap + 12000 answer > 163840, and OpenCode compacted
       # out of the blue). OpenCode has one limit per model, not per effort, so:
       #   - the server FITS the cap when the room runs short (MOE_THINK_ROOM_ERROR=0:
-      #     cap -> max(cap / 2, room - answer)) instead of returning that error;
+      #     cap -> max(cap / 2, room - answer)) instead of returning that error.
+      #     Since 2026-11-28 that holds at ANY margin, not just near the room edge:
+      #     OpenCode sizes max_tokens itself (2.4.2 model-request.ts outputLimit:
+      #     floor(limit.context * 0.99) - measured - ceil(1.15 * estimated tail)), so
+      #     a big estimated tail in one turn can drop it below cap + answer while the
+      #     prompt is still under the compaction ceiling - the fork's old ungated
+      #     INVALID_REQUEST branch sporadically killed exactly those turns at
+      #     xhigh (needs 32000 = limit.output exactly) and high (needs 24000).
+      #     Invariant: room_error=0 must NEVER hard-refuse; re-check refuse() in
+      #     server-context.cpp on every llama.cpp rebase.
       #   - OpenCode's input limit leaves exactly the worst fitted case free:
       #     ctx - (largest cap / 2 + answer) = 163840 - 22000 = 141840, then compacts
       #     compactionBufferPct (5 %) below that (~134.7k), so every effort, xhigh

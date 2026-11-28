@@ -128,8 +128,11 @@ Multi-session: the fork's fast paths need one sequence (`-np 1`), so OpenCode se
 through the host-RAM prompt cache instead (`cacheRamMiB`, default 8192 = ~5 parked 90k-token
 sessions; serve.sh's own 2048 fits ~1). Vision: `files.mmproj` = unsloth's Flash-Next mmproj-F16.
 Effort caps live in nix (`effortCaps`, `answer`, `maxPct` -> MOE_EFFORT_BUDGETS / MOE_THINK_ANSWER);
-MOE_THINK_ROOM_ERROR=0 fits the cap (>= half) near the end of the context instead of the fork's
-overflow error, and MOE_THINK_CHAIN_RESERVE = ctx - OpenCode's compaction point.
+MOE_THINK_ROOM_ERROR=0 fits the cap (>= half) at ANY margin instead of the fork's errors (since
+2026-11-28 it also covers the far-from-room INVALID_REQUEST branch, which OpenCode's own
+max_tokens sizing hits sporadically at xhigh: it sends min(limit.output, 0.99*context - measured -
+1.15*est-tail), and est > ~22k pushes it under 32000 = cap+answer before compaction fires);
+MOE_THINK_CHAIN_RESERVE = ctx - OpenCode's compaction point.
 Context: `ctx` 163840 (the launcher appends `-c` from the spec; the GGUF supports 262144,
 tried and backed out 2026-11-28 with the OOM fixes in system/memory.nix: pinned host
 buffers scale with -c). KV lending makes the window pay-as-you-go: only tokens in the
