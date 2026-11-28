@@ -42,7 +42,8 @@
     wants = [ "network-online.target" ];
     serviceConfig = {
       User = "melody";
-      Group = "melody";
+      # No Group=: there is no `melody` group on this host (primary group is
+      # `users`) and setting a nonexistent one fails exec with status=216/GROUP.
       Environment = [
         "HOME=/home/melody"
         # nvidia-smi normally isn't on a service PATH; the driver package carries
