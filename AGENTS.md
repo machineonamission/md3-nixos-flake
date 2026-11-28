@@ -133,6 +133,14 @@ MOE_THINK_ROOM_ERROR=0 fits the cap (>= half) at ANY margin instead of the fork'
 max_tokens sizing hits sporadically at xhigh: it sends min(limit.output, 0.99*context - measured -
 1.15*est-tail), and est > ~22k pushes it under 32000 = cap+answer before compaction fires);
 MOE_THINK_CHAIN_RESERVE = ctx - OpenCode's compaction point.
+Tool calls: serve.sh sets MOE_TOOL_GRAMMAR=0 (no grammar), so the model writes Qwen's XML calls
+freely, booleans often Python-style `True`. Before fork 26b2d73d6 the qwen3-coder parser rejected
+that, the fork sent back "Tool call failed ... write it again", and the model rewrote `True`: a
+loop of failed calls (2026-11-28, OpenCode's shell `background` flag at ~75k ctx; looked like a
+degenerate model, it also started echoing DCP's `@N@` ids / `<dcp-system-reminder>`, which DCP v2
+appends to the model's own assistant messages). The raw output was valid. Diagnose such loops by
+replaying the session (OpenCode's ~/.local/share/opencode/opencode.db, tables session_message/
+session_part) with `logprobs: true` to see the raw text before the parser.
 Context: `ctx` 163840 (the launcher appends `-c` from the spec; the GGUF supports 262144,
 tried and backed out 2026-11-28 with the OOM fixes in system/memory.nix: pinned host
 buffers scale with -c). KV lending makes the window pay-as-you-go: only tokens in the
