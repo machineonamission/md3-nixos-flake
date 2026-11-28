@@ -8,6 +8,7 @@
 #   model      — a main coder on the RTX (CUDA0), full APEX-I-NanoPlus flag set
 #   valV3      — `model` preset for the Qwen3.8-27B VAL-APEX-I-NanoPlus-V3 family
 #   flashNext  — `model` preset for the Qwen3.8-Flash-Coder / Flash-Next MoE slices
+#                (on the ruriww fork's binary, ruby = true)
 #   tieredModel — a model served by the ruriww fork's serve.sh (ruby-llama-serve)
 #   titleModel — a tiny title-generation model on the Intel iGPU (Vulkan0)
 {
@@ -51,6 +52,13 @@ let
   #   tags          — free-form labels profiles.nix matches on (family, "unsafe",
   #                   "moe"/"dense", ...). default.nix adds the derivable ones.
   #   extra         — raw llama-server flags appended at the end
+  #   ruby          — serve with the ruriww fork's binary (ruby-llama-server)
+  #                   instead of upstream llama.cpp: same llama-server flag set,
+  #                   but the fork's QSA/DeltaNet/MoE model-graph optimizations
+  #                   apply (architecture-gated, Qwen4Exp = the Flash family).
+  #                   NOT the tiered serve.sh runtime — that is tieredModel.
+  #                   Fork is CUDA-only: no Vulkan, so no igpu MTP drafts and no
+  #                   Vulkan0 mmproj offload (image models must keep it on CPU).
   model =
     {
       name,
@@ -63,6 +71,7 @@ let
       fitt ? null,
       kvq ? "q8_0",
       np ? 1,
+      ruby ? false,
       quant ? "APEX-I-NanoPlus",
       offloadMMProj ? false,
       effort ? "medium",
@@ -92,6 +101,7 @@ let
         fitt
         kvq
         np
+        ruby
         quant
         offloadMMProj
         effort
@@ -133,10 +143,17 @@ let
   # Untested on the box: the debugging session couldn't load it next to the live
   # coder (VRAM contention), so if it still misbehaves look at ctx first (the
   # vendor quickstart uses 65536, we default to the native 262144).
+  # Served on the ruriww fork's binary (ruby = true): these quants are the same
+  # Qwen4Exp architecture as Flash-Next, so the fork's QSA/DeltaNet/MoE
+  # optimizations in qwen4exp.cpp apply to them (env-gated knobs stay at the
+  # fork's defaults — those were tuned on the tiered GGUF, not on these). The
+  # tiered serve.sh runtime itself cannot: its -ot pattern and expert pins are
+  # tied to the trellis-tiered layout (fork SERVE.md).
   flashNext =
     args:
     model (
       {
+        ruby = true;
         effort = "none";
         efforts = [
           "low"

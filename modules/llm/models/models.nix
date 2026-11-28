@@ -220,6 +220,16 @@
       hf = "IsValorum/Qwen3.8-Flash-Coder-APEX-I-NanoPlus-GGUF";
     };
 
+    # Same base slice, higher-fidelity quant: APEX-I-MiniPlus-V2.1 is the Q5-Q6
+    # class (20.3 GB) — PPL +0.17% vs the BF16 base vs +14.36% for NanoPlus.
+    # ~3 GB more VRAM than NanoPlus for near-lossless quality. Text-only repo
+    # (single GGUF, no MTP/mmproj), so the bare -hf auto-pick is safe.
+    "Qwen3.8-Flash-Coder-MiniPlus" = flashNext {
+      name = "Qwen3.8 Flash Coder (MiniPlus V2.1)";
+      hf = "IsValorum/Qwen3.8-Flash-Coder-APEX-I-MiniPlus-V2.1-GGUF";
+      quant = "APEX-I-MiniPlus-V2.1";
+    };
+
     # No APEX quant exists for Flash Next (~167 GB BF16 MoE). zephel01's L448 is a
     # single quant (clean for bare -hf) tuned for 12 GB VRAM / 32 GB RAM.
     "Qwen3.8-Flash-Next" = flashNext {
