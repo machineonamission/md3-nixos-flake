@@ -61,9 +61,10 @@ let
       type = "chat";
       limit = {
         context = s.ctx;
-        # what a prompt may grow to before auto-compaction (minus compaction.buffer);
-        # below ctx when the server needs room on top (presets.nix tieredModel)
-        input = s.inputLimit or s.ctx;
+        # where OpenCode auto-compacts (compaction.buffer = 0): the spec's inputLimit
+        # (tiered: ctx minus the server's thinking + answer room, presets.nix), else
+        # ctx minus compactionHeadroomPct for the reply (models/default.nix)
+        input = s.inputLimit or (s.ctx - s.ctx * catalog.compactionHeadroomPct / 100);
         output = s.maxOutput;
       };
       capabilities = {

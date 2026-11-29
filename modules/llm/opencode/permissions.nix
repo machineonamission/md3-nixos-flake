@@ -14,12 +14,30 @@
 #   * shell resources are the raw command text (each part of a compound
 #     command is checked; any deny wins), so a shell pattern can't say
 #     "inside the project dir": the descriptions carry that as behaviour.
+#     A broad shell DENY therefore also kills `...; cat log` in any agent: keep
+#     shell denies for things that must never run (2026-11-28: `deny cat *` /
+#     `deny find *` as guards broke NO RESTRICTIONS; tool preference now lives
+#     in ~/.config/opencode/AGENTS.md instead)
+#   * Code Mode (`execute`) is not a bypass: tools called inside it, its Bun file
+#     ops (read/edit) and its OpenCode API calls (`shell "opencode api <m> <path>"`)
+#     are checked like direct calls
+#   * subagents run with THEIR agent's rules, not the caller's
 #
 # Because agent rules come after `global`, an agent's broad `shell * allow`
 # would cancel every global ask/deny. So the rules that must ALWAYS hold are
 # in `guards` and appended at the very end of every agent (and global).
-{ }:
+#
+# SAVED APPROVALS (2.4.2 core/src/permission.ts + permission/policy.ts): a config
+# DENY is final, but a config ASK is then settled by the "Allow always" approvals
+# OpenCode saved in its DB (table `permission`, per project, shared by EVERY
+# agent). Clicking "Allow always" saves a command-prefix pattern such as `rm *`,
+# which from then on also silently allows `rm ~/.config/opencode/x` in Planner.
+# Nothing in the config can stop that, so: only denies are hard guarantees; prefer
+# "Allow once" on guard asks; clear stale approvals in OpenCode's permission
+# settings (or the `permission` table).
+{ home }:
 let
+  inherit (builtins) map;
   rule = effect: action: resource: { inherit action resource effect; };
   allow = rule "allow";
   ask = rule "ask";
@@ -31,16 +49,25 @@ let
     (ask "edit" "*AGENTS.md")
     (ask "shell" "*AGENTS.md*")
     (ask "edit" "~/.config/opencode/*")
-    (ask "shell" "*.config/opencode/*")
+  ]
+  # shell resources are raw command text (no ~ expansion), so name each spelling of
+  # the real config dir: a bare `*.config/opencode/*` also asked for scratch copies
+  # like /tmp/x/.config/opencode
+  ++ map (ask "shell") [
+    "*~/.config/opencode*"
+    "*${home}/.config/opencode*"
+    "*$HOME/.config/opencode*"
+    "*\${HOME}/.config/opencode*"
+    "*$XDG_CONFIG_HOME/opencode*"
+  ]
+  ++ [
     # tokens the config loads via {file:} (default.nix): never readable
     (deny "read" "~/.config/opencode/secrets/*")
     (deny "edit" "~/.config/opencode/secrets/*")
     (deny "shell" "*opencode/secrets*")
     (ask "shell" "git push *")
-    # use the native read/glob/grep tools instead
-    (deny "shell" "cat *")
-    (deny "shell" "find *")
   ];
+
 
   # `rules` go after global; `final` after the guards (only for denies that
   # must beat the guards' asks, e.g. Isolated).
@@ -82,6 +109,8 @@ in
         (deny "grep" "*")
         (deny "shell" "*")
         (deny "external_directory" "*")
+        # a subagent runs with ITS agent's rules (built-in `general` edits + shells)
+        (deny "subagent" "*")
       ];
     };
 

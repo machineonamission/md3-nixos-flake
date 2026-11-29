@@ -4,7 +4,7 @@
 # DCP nudges the model to compress its own context (`compress` tool) between
 # minContextLimit and maxContextLimit (stronger above max). A "%" there is of the
 # model's limit.context, but what a session may really grow to before OpenCode's
-# native compaction (the failsafe, settings.nix) is limit.input minus the buffer.
+# native compaction (the last resort, settings.nix) is limit.input.
 # For models whose limit.input is below ctx (presets.nix tieredModel: the server
 # keeps thinking + answer room on top), the same percentages are applied to
 # limit.input instead and emitted as per-model token counts, so DCP still fires
@@ -33,6 +33,14 @@ in
   "$schema" =
     "https://raw.githubusercontent.com/Opencode-DCP/opencode-dynamic-context-pruning/master/dcp.schema.json";
   compress = {
+    # DCP is the context manager (native compaction is the last resort, settings.nix):
+    # above max, nudge on EVERY request (default: every 5th) and strongly; and keep
+    # the thresholds fixed (summaryBuffer would raise max by the summaries' size).
+    # 2026-11-28: with the defaults a tiered session grew 94k -> 139k past max (113k)
+    # without one compress call, and native compaction caught it.
+    nudgeFrequency = 1;
+    nudgeForce = "strong";
+    summaryBuffer = false;
     maxContextLimit = "${toString maxPct}%";
     minContextLimit = "${toString minPct}%";
     modelMaxLimits = perModel "max" maxPct;

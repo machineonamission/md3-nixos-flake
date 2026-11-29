@@ -11,10 +11,7 @@
 #                (on the ruriww fork's binary, ruby = true)
 #   tieredModel — a model served by the ruriww fork's serve.sh (ruby-llama-serve)
 #   titleModel — a tiny title-generation model on the Intel iGPU (Vulkan0)
-{
-  lib,
-  compactionBufferPct, # OpenCode's compaction.buffer in %, see default.nix
-}:
+{ lib }:
 let
   # Arguments (only name + hf are required):
   #   hfFile        — exact GGUF in the repo (-hff), so sidecars (dflash, mmproj)
@@ -251,14 +248,15 @@ let
       #     Invariant: room_error=0 must NEVER hard-refuse; re-check refuse() in
       #     server-context.cpp on every llama.cpp rebase.
       #   - OpenCode's input limit leaves exactly the worst fitted case free:
-      #     ctx - (largest cap / 2 + answer) = 163840 - 22000 = 141840, then compacts
-      #     compactionBufferPct (5 %) below that (~134.7k), so every effort, xhigh
-      #     included, still gets at least half its cap plus a full answer;
+      #     ctx - (largest cap / 2 + answer) = 163840 - 22000 = 141840, and OpenCode
+      #     compacts right there (compaction.buffer = 0, a last resort: DCP compresses
+      #     long before), so every effort, xhigh included, still gets at least half
+      #     its cap plus a full answer;
       #   - `max` sizes its chained thinking to the context left before THAT point
       #     (MOE_THINK_CHAIN_RESERVE = ctx - the compaction point; the fork assumed 33000).
       # DCP's nudges (opencode/dcp.nix) are relative to the same inputLimit.
       inputLimit = ctx - (lib.foldl' lib.max 0 (lib.attrValues effortCaps) / 2 + answer);
-      compactAt = inputLimit - inputLimit * compactionBufferPct / 100;
+      compactAt = inputLimit;
     in
     {
       kind = "tiered";
