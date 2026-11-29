@@ -14,15 +14,17 @@
 #              them (smallest ctx, image only if every target has it, ...), so
 #              OpenCode can list a profile like a model
 #   port     — llama-swap's port
-#   compactionBufferPct — OpenCode's compaction.buffer (%), see presets.nix
+#   compactionHeadroomPct — reply room below ctx for models without an inputLimit
 { lib }:
 let
-  # OpenCode's compaction.buffer (opencode/settings.nix), in % of a model's input
-  # window: auto-compaction fires at limit.input - buffer. Here so the tiered model
-  # can tell its server where that point is (presets.nix tieredModel).
-  compactionBufferPct = 5;
+  # OpenCode compacts exactly at a model's limit.input (compaction.buffer = 0,
+  # opencode/settings.nix): native compaction is the last resort, DCP (opencode/
+  # dcp.nix) keeps sessions small before it. limit.input (opencode/providers.nix) is
+  # the spec's inputLimit (tiered: ctx minus the server's thinking + answer room,
+  # presets.nix tieredModel), else ctx minus this share for the reply.
+  compactionHeadroomPct = 5;
 
-  presets = import ./presets.nix { inherit lib compactionBufferPct; };
+  presets = import ./presets.nix { inherit lib; };
 
   # Tags anyone could work out from the spec, so models.nix never repeats them.
   derivedTags =
@@ -119,6 +121,6 @@ assert lib.assertMsg (
 ) "llm: ids used more than once (across groups/profiles): ${toString dupes}";
 {
   inherit groups models profiles;
-  inherit compactionBufferPct;
+  inherit compactionHeadroomPct;
   port = 9930;
 }
