@@ -92,6 +92,16 @@ in
       };
     };
 
+    # Never feed CLAUDE.md to OpenCode: without this it reads CLAUDE.md wherever a dir has
+    # no AGENTS.md, and ~/.claude/CLAUDE.md if the global AGENTS.md is missing
+    # (InstructionDiscovery `claude`, packages/cli/src/server-process.ts). CLAUDE.md is
+    # the long Claude Code doc; AGENTS.md is the slim one for local models.
+    # Only the prompt part: Claude Code skills (~/.claude/skills) stay available.
+    # sessionVariables: shells; systemd.user.sessionVariables: user units (serve.nix)
+    # and the graphical session (desktop app).
+    home.sessionVariables.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT = "1";
+    systemd.user.sessionVariables.OPENCODE_DISABLE_CLAUDE_CODE_PROMPT = "1";
+
     # DCP plugin config. force: replaces any old hand-written dcp.jsonc.
     xdg.configFile."opencode/dcp.jsonc" = {
       force = true;

@@ -45,9 +45,12 @@ let
 
   # Last in every list, so no agent can loosen them.
   guards = [
-    # agent instructions + the opencode config dir: always ask
+    # agent instructions (AGENTS.md slim for local models, CLAUDE.md long-form for
+    # Claude Code) + the opencode config dir: always ask
     (ask "edit" "*AGENTS.md")
     (ask "shell" "*AGENTS.md*")
+    (ask "edit" "*CLAUDE.md")
+    (ask "shell" "*CLAUDE.md*")
     (ask "edit" "~/.config/opencode/*")
   ]
   # shell resources are raw command text (no ~ expansion), so name each spelling of

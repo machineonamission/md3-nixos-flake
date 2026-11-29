@@ -77,11 +77,14 @@ in
     }
   ];
 
-  # Project files are looked up per project; the last one is this config dir's.
+  # Extra instruction files, on top of the AGENTS.md files OpenCode finds itself
+  # (global one + cwd up to ~, and nearby ones lazily when the read tool opens a file).
+  # Relative names are searched from the cwd up to the project root, and EVERY match
+  # is loaded. So no "CLAUDE.md" / "README.md" here: CLAUDE.md is the long-form doc
+  # for Claude Code (1M context), much too big and Claude-flavored for local models
+  # with ~160k. The CLAUDE.md fallback for dirs without AGENTS.md is off as well
+  # (OPENCODE_DISABLE_CLAUDE_CODE_PROMPT, hm-module.nix).
   instructions = [
-    "AGENTS.md"
-    "CLAUDE.md"
-    "README.md"
     "MACHINE-SQUARED.md"
     "${home}/.config/opencode/M2-GIT-GITHUB.md"
   ];
