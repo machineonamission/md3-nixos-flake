@@ -35,9 +35,11 @@ let
     inherit id;
     name = if s.kind == "profile" then "Profile: ${s.name}" else s.name;
     context = s.ctx;
-    # what a prompt may grow to before auto-compaction (minus compaction.buffer);
-    # below ctx when the server needs room on top (presets.nix tieredModel)
-    input = s.inputLimit or s.ctx;
+    # where OpenCode auto-compacts (compaction.buffer = 0): the spec's inputLimit
+    # (tiered: ctx minus the server's thinking + answer room, presets.nix), else
+    # ctx minus compactionHeadroomPct for the reply (models/default.nix) — same
+    # rule as providers.nix, so plugin and hand-written paths agree.
+    input = s.inputLimit or (s.ctx - s.ctx * catalog.compactionHeadroomPct / 100);
     output = s.maxOutput;
     inherit (s) tools image;
     efforts =
