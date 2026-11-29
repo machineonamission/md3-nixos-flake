@@ -50,9 +50,23 @@ modules/                one concern per file; the file name says what's in it.
                         tablet build opencode.json from it; m2.opencode.host picks
                         the flavor, m2.opencode.package the CLI): settings.nix,
                         providers.nix (models from models/), permissions.nix,
-                        dcp.nix; default.nix (desktop NixOS wiring + the packages
+                        dcp.nix, llama-plugin.nix (plugin options, see below),
+                        default.nix (desktop NixOS wiring + the packages
                         from flake input `opencode`, with workarounds), serve.nix
-                        (`opencode serve --service` user unit, every mode)
+                        (`opencode serve --service` user unit, every mode).
+                        Desktop only: the llama-swap provider is registered at
+                        runtime by the `opencode-llama` plugin (flake input
+                        `opencode-llama`, hm option m2.opencode.llamaPlugin) —
+                        live discovery (/v1/models + /props of LOADED models
+                        only, never triggers a swap), every catalog id from
+                        modules/llm/models passed as extraModels so Nix stays
+                        authoritative (limits, effort ladders, tools/image,
+                        default effort; profiles get ctx there since swap serves
+                        none). providers.nix keeps the hand-written llama-swap
+                        block only when the option is null (tablet). Model ids
+                        and #variant refs are identical either way. The plugin
+                        loads straight from the store path (Bun runs
+                        src/index.ts; no node_modules needed).
 home/                   home-manager (melody.nix, spotify.nix)
 docs/                   reference: llama-server --help, llama-swap example config,
                         repo-structure.md (annotated map of every file),
@@ -203,6 +217,11 @@ asks the already-running background server, which has the old config cached).
 for the files that are still hand-edited (AGENTS.md, M2-GIT-GITHUB.md, skills/) —
 cloned on every machine, pulled by a systemd timer on the tablet (see
 ~/Projects/tablet-home/AGENTS.md). opencode.json/dcp.jsonc are NOT tracked there.
+The llama-swap provider on the desktop comes from the `opencode-llama` plugin
+(flake input `opencode-llama` = git+file of ~/Projects/opencode-llama, since the
+repo is private and nix has no token: it tracks the local committed HEAD).
+Bump: commit + push in ~/Projects/opencode-llama, then `nix flake update
+opencode-llama`. Tablet is unaffected (m2.opencode.llamaPlugin null).
 
 Context limits: native compaction (`compaction.buffer`, % of limit.input, constant in
 models/default.nix) is the failsafe; DCP's compress nudges (80% / 50%) should fire first.
