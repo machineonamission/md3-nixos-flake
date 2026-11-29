@@ -220,10 +220,11 @@ This repo is PUBLIC: secrets go in ~/.config/opencode/secrets/<name> (gitignored
 outside the store) and are referenced as `{file:...}` (settings.nix). Inspect the
 loaded config with `opencode debug config --standalone` (without --standalone it
 asks the already-running background server, which has the old config cached).
-~/.config/opencode is also its own private git repo (machineonamission/opencode)
-for the files that are still hand-edited (AGENTS.md, M2-GIT-GITHUB.md, skills/) —
-cloned on every machine, pulled by a systemd timer on the tablet (see
-~/Projects/tablet-home/AGENTS.md). opencode.json/dcp.jsonc are NOT tracked there.
+Since 2026-11-29 EVERYTHING in ~/.config/opencode that configures OpenCode is generated:
+the global AGENTS.md and M2-GIT-GITHUB.md come from modules/llm/opencode/global/ (the source
+is AGENTS.global.md so OpenCode doesn't treat it as that directory's AGENTS.md), plus a README
+saying so. The private machineonamission/opencode repo that used to hold them is retired
+(the desktop clone no longer tracks them; the tablet's pull timer is gone from tablet-home).
 The llama-swap provider on the desktop comes from the `opencode-llama` plugin
 (flake input `opencode-llama` = git+file of ~/Projects/opencode-llama, since the
 repo is private and nix has no token: it tracks the local committed HEAD).

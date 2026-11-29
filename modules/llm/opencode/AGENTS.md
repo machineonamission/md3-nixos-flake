@@ -1,11 +1,15 @@
 # modules/llm/opencode
 
-Generates ~/.config/opencode/opencode.json and dcp.jsonc. They are read-only
-store symlinks: edit these Nix files and rebuild, never the output.
+Generates everything in ~/.config/opencode: opencode.json, dcp.jsonc, the
+global AGENTS.md and M2-GIT-GITHUB.md (from `global/`), and a README saying so.
+They are read-only store symlinks: edit these Nix files and rebuild, never the output.
 
 - `hm-module.nix`: shared home-manager module. The desktop (this repo) and the
   tablet (~/Projects/tablet-home) both build their config from it.
   `m2.opencode.host` picks `desktop` or `tablet`.
+- `global/`: the global instruction files. `AGENTS.global.md` becomes
+  ~/.config/opencode/AGENTS.md (named differently so it isn't loaded as this
+  directory's AGENTS.md).
 - `settings.nix`: the whole opencode.json.
 - `providers.nix`: models from `../models`. `permissions.nix`: agents and rules.
 - `dcp.nix`: the DCP plugin. DCP manages context; native compaction is the last resort.
