@@ -223,13 +223,26 @@ repo is private and nix has no token: it tracks the local committed HEAD).
 Bump: commit + push in ~/Projects/opencode-llama, then `nix flake update
 opencode-llama`. Tablet is unaffected (m2.opencode.llamaPlugin null).
 
-Context limits: native compaction (`compaction.buffer`, % of limit.input, constant in
-models/default.nix) is the failsafe; DCP's compress nudges (80% / 50%) should fire first.
-A model whose server needs room on top of the prompt sets `inputLimit` below `ctx`
-(tiered: ctx - (largest effort cap / 2 + answer) = 141840); OpenCode compacts
-below it, and dcp.nix emits per-model token thresholds from it (DCP's own "%" is of
+Context limits: DCP is the context manager; OpenCode's native compaction is the LAST RESORT.
+`compaction.buffer = 0`, so OpenCode compacts exactly at a model's `limit.input`
+(providers.nix): the spec's `inputLimit`, else ctx minus `compactionHeadroomPct` (5 %,
+models/default.nix) for the reply. A model whose server needs room on top of the prompt
+sets `inputLimit` below `ctx` (tiered: ctx - (largest effort cap / 2 + answer) = 141840,
+compaction exactly there). `compaction.background = false` (2.4 default on: it starts a
+summary 60k tokens BELOW the ceiling, a second full-prompt request on the fork's single
+slot). dcp.nix emits per-model token thresholds from inputLimit (DCP's own "%" is of
 limit.context), or a spec's absolute `compressAt` (tiered: 70000 / 113000, fixed so
-sessions stay at the size that decodes fast while the window is just headroom).
+sessions stay at the size that decodes fast while the window is just headroom), and
+nudges every request above max (`nudgeFrequency` 1, `nudgeForce` strong, `summaryBuffer`
+off: with DCP's defaults a tiered session grew 94k -> 139k with no compress call).
+Compaction uses the session's own model (no `compaction` agent model is set; keep it that
+way, another model would make llama-swap evict the coder).
+
+Permissions (opencode/permissions.nix, header has the v2 rules): a config DENY is final, a
+config ASK is settled by OpenCode's saved "Allow always" approvals (DB table `permission`,
+per project, for every agent; a saved `rm *` also covers guarded paths). Only denies are
+hard guarantees. Tool preference (native tools / Code Mode `execute` over shell) is
+guidance in ~/.config/opencode/AGENTS.md, not rules.
 
 ## Verifying refactors
 
