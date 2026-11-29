@@ -1,7 +1,7 @@
 # Repo Structure — MelDesktop3 NixOS flake
 
 Full annotated map of every Nix file in this repo (i7-14700K + RTX 5070 Ti 16GB, NixOS-unstable).
-Keep in sync when files are added/removed. See `../AGENTS.md` for commands and the model/mode system docs.
+Keep in sync when files are added/removed. See `../AGENTS.md` (short) and `../CLAUDE.md` (full notes) for commands and the model/mode system docs.
 
 ```
 NIXOS/
@@ -13,7 +13,9 @@ NIXOS/
 ├── configuration.nix            entry point: imports hardware-config + ./modules,
 │                                MEMINI_HOME, programs.portableApps.enable, stateVersion 26.11
 ├── hardware-configuration.nix   generated (ext4 /, vfat /boot, swap, kvm-intel)
-├── AGENTS.md · TODO.md
+├── AGENTS.md · CLAUDE.md · TODO.md   AGENTS.md: slim, fed to local models (also
+│                                modules/llm/AGENTS.md, modules/llm/opencode/AGENTS.md);
+│                                CLAUDE.md: long-form notes for Claude Code
 │
 ├── scripts/
 │   ├── test.sh                  nixos-rebuild build (all 3 modes) + --update flag
