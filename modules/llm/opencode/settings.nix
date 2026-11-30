@@ -64,7 +64,7 @@ in
     "@nandoblanco/opencode-local-memory"
     "@nandoblanco/opencode-local-backup"
     "opencode-models-discovery@latest" # only the llama-server provider uses it now
-    "https://github.com/machineonamission/opencode-resume-plugin" # shared now (was desktop-local path); private repo — needs a gh/git credential on each machine
+    "@machineonamission/opencode-resume" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
   ]
   # llama-swap model discovery (limits, caps, effort variants) — replaces the
   # hand-written llama-swap provider from providers.nix on the desktop.
