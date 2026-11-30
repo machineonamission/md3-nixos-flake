@@ -247,23 +247,20 @@
       name = "RUBY TIERED Qwen3.8 Flash Next FORK";
       quant = "rev4_rbf_m48_a8_a1u7x64 (trellis tiers)";
       tags = [ "qwen3.8-flash" ];
-      # Tuned 2026-11-27 on the 5070 Ti / i7-14700K box (saver mode, decode t/s
-      # over 6 prompts; run-to-run noise ~8%; stock serve.sh = 82-89):
-      #   cpus 0-15 (P-cores, taskset), -t 8:  ~90   (-t 6: 73, -t 12: 80, within noise of stock)
-      #   + MOE_DYN_BOOST 2.0 (think stays 1.25): 96-100, i.e. ~+16%; the fork's KL data
-      #     puts that at ~+16% mean KLD on code. Boost on think 1.5 bought only
-      #     ~+3% more speed for ~+10% KL, so it is left at serve.sh's 1.25.
-      #   --spec-draft-n-max 3: 52 (much slower), MOE_PREFILL_RING_CACHE_GB 14/22/26: no decode change
-      #     (26 risks RAM pressure on 31 GB).
-      # To trade quality back: set env.MOE_DYN_BOOST = 1.5 (serve.sh default) and/or raise effort.
-      # ctx stays at serve.sh's 163840. 262144 (the GGUF's native length) was tried
-      # 2026-11-27 and backed out with the OOM fixes (system/memory.nix): the fork's
-      # pinned host buffers (indexer keys etc.) scale with -c, and pinned memory is
-      # what compaction can't move. Retry once memory.nix has proven stable.
+      # serve.sh as the fork ships it, plus local speed-only tuning (no quality
+      # effect), measured 2026-11-27 on the 5070 Ti / i7-14700K box (saver mode,
+      # decode t/s over 6 prompts; run-to-run noise ~8%; stock serve.sh = 82-89):
+      #   cpus 0-15 (P-cores, taskset), -t 8: ~90 (-t 6: 73, -t 12: 80)
+      #   --spec-draft-n-max 3: 52 (much slower); MOE_PREFILL_RING_CACHE_GB 14/22/26:
+      #     no decode change (26 risks RAM pressure on 31 GB).
+      # Left out on purpose: env.MOE_DYN_BOOST = "2.0" gave 96-100 t/s (~+16%) but
+      # ~+16% mean KLD on code (the fork's KL data), so serve.sh's 1.5 stays.
+      # ctx 262144 (the GGUF's native length) was tried 2026-11-27 and backed out with
+      # the OOM fixes (system/memory.nix): the fork's pinned host buffers scale with -c.
       cpus = "0-15";
-      # parked OpenCode sessions in host RAM: 6 GiB (~3-4 sessions of 90k), was 8
+      # parked OpenCode sessions in host RAM instead of re-prefilled: 6 GiB (~3-4
+      # sessions of 90k), was 8. serve.sh alone: -cram 2048, no --cache-idle-slots.
       cacheRamMiB = 6144;
-      env.MOE_DYN_BOOST = "2.0"; # string: Nix would render the float as 2.000000
       # Vision: unsloth's Flash-Next mmproj (qwen3vl_merger, projection dim 2560 = the
       # model's embedding; the 27B mmproj files are 5120 and do not fit). serve.sh turns
       # images on (2048 tokens each) when models/mmproj-F16.gguf exists.

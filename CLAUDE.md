@@ -136,24 +136,28 @@ target accepts. `flashNext` (presets.nix) is the preset for the Qwen3.8 Flash Mo
 (thinking off by default, 4096-token budget).
 
 ### Tiered model (ruriww fork, `Qwen3.8-Flash-Next-Tiered`)
-Runs the fork's own `serve.sh` (every flag/MOE_* knob lives there). Tuning on top is per-model in
-models.nix: `env` (MOE_* exported right before serve.sh's `exec`, patched in by helpers.nix
-tieredServe), `args` (extra llama-server flags, last wins), `cpus` (taskset). Current tuning
-(2026-11-27 sweep, 5070 Ti + 14700K, decode t/s, noise ~8%): P-cores `0-15` + `-t 8`,
-`MOE_DYN_BOOST=2.0` (think boost stays 1.25) = 96-100 vs 82-89 stock. Measured worse/no gain:
+Runs the fork's own `serve.sh` unchanged (every flag/MOE_* knob lives there); llama-swap adds
+`--port` plus speed-only local tuning. Optional knobs per model in models.nix (all off by default):
+`env` (MOE_* exported right before serve.sh's `exec`, patched in by helpers.nix tieredServe),
+`args` (extra llama-server flags, last wins), `cpus` (taskset), `cacheRamMiB`. Only speed tuning that
+leaves quality alone is kept (2026-11-29). 2026-11-27 sweep (5070 Ti + 14700K, decode t/s, noise
+~8%): P-cores `0-15` + `-t 8` ~90 vs 82-89 stock (kept); `MOE_DYN_BOOST=2.0` 96-100 but ~+16% mean
+KLD on code (dropped, serve.sh's 1.5 applies). Measured worse/no gain:
 `-t 6` (73), `-t 12`, `--spec-draft-n-max 3` (52), ring cache GB 14/26. Swap: modules/system/memory.nix
 (zram first, swappiness 100, desktop protected by user.slice MemoryLow). Benchmark by copying
 serve.sh, sourcing an overrides file before `exec`, and timing /v1/chat/completions
 (efforts need max_tokens >= cap + 12000, else 400).
 Multi-session: the fork's fast paths need one sequence (`-np 1`), so OpenCode sessions are juggled
-through the host-RAM prompt cache instead (`cacheRamMiB`, default 8192 = ~5 parked 90k-token
-sessions; serve.sh's own 2048 fits ~1). Vision: `files.mmproj` = unsloth's Flash-Next mmproj-F16.
-Effort caps live in nix (`effortCaps`, `answer`, `maxPct` -> MOE_EFFORT_BUDGETS / MOE_THINK_ANSWER);
-MOE_THINK_ROOM_ERROR=0 fits the cap (>= half) at ANY margin instead of the fork's errors (since
-2026-11-28 it also covers the far-from-room INVALID_REQUEST branch, which OpenCode's own
-max_tokens sizing hits sporadically at xhigh: it sends min(limit.output, 0.99*context - measured -
-1.15*est-tail), and est > ~22k pushes it under 32000 = cap+answer before compaction fires);
-MOE_THINK_CHAIN_RESERVE = ctx - OpenCode's compaction point.
+through the host-RAM prompt cache instead (`cacheRamMiB` 6144 = ~3-4 parked 90k-token sessions,
+with `--cache-idle-slots`; serve.sh's own 2048 fits ~1). Vision: `files.mmproj` = unsloth's Flash-Next mmproj-F16.
+Effort caps, ctx, -n and the answer room live in serve.sh; presets.nix tieredModel only copies them
+(`ctx`, `maxOutput`, `effortCaps`, `maxPct`, `answer`) for OpenCode's limits, because the tablet builds
+the OpenCode config without the private fork. helpers.nix checkServeSh reads serve.sh at build time
+and fails with the right values when they differ. serve.sh keeps MOE_THINK_ROOM_ERROR on: an effort
+that no longer fits near the end gets the fork's context-overflow error and OpenCode compacts.
+limit.output = serve.sh's -n (131072), not 32000: OpenCode sends min(limit.output, 0.99*context -
+measured - 1.15*est-tail), and 32000 = xhigh's cap + answer exactly, so any trim tripped the fork's
+"needs max_tokens >= 32000" 400 (2026-11-28; opencode falls back to 32000 when limit.output is unset).
 Tool calls: serve.sh sets MOE_TOOL_GRAMMAR=0 (no grammar), so the model writes Qwen's XML calls
 freely, booleans often Python-style `True`. Before fork 26b2d73d6 the qwen3-coder parser rejected
 that, the fork sent back "Tool call failed ... write it again", and the model rewrote `True`: a
@@ -162,7 +166,7 @@ degenerate model, it also started echoing DCP's `@N@` ids / `<dcp-system-reminde
 appends to the model's own assistant messages). The raw output was valid. Diagnose such loops by
 replaying the session (OpenCode's ~/.local/share/opencode/opencode.db, tables session_message/
 session_part) with `logprobs: true` to see the raw text before the parser.
-Context: `ctx` 163840 (the launcher appends `-c` from the spec; the GGUF supports 262144,
+Context: serve.sh's CTX 163840 (the GGUF supports 262144,
 tried and backed out 2026-11-28 with the OOM fixes in system/memory.nix: pinned host
 buffers scale with -c). KV lending makes the window pay-as-you-go: only tokens in the
 session cost expert-cache VRAM (~14 KiB/token q8_0). Live decode 2026-11-27: ~62 t/s at
