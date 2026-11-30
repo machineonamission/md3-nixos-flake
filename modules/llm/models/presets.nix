@@ -168,10 +168,12 @@ let
 
   # Qwen3.8-Flash-Next on the ruriww fork's tiered MoE runtime (~94 GiB GGUF:
   # dense weights + an expert cache in VRAM, the other experts mmapped from the
-  # NVMe). llama-swap runs the fork's serve.sh (160k context, MTP, chat template,
-  # every MOE_* knob); the fields below override what has to agree with OpenCode
-  # (effort caps, context room) and describe it to OpenCode, using the fork's
-  # SERVE.md values: output 32000, efforts low..max (max = chained thinking).
+  # NVMe). llama-swap runs the fork's serve.sh as is, with only --port added: every
+  # flag and MOE_* knob is the fork's (SERVE.md). The numbers below only describe
+  # serve.sh to OpenCode. They are copies, because the tablet builds the OpenCode
+  # config without the private fork source; the desktop build checks them against
+  # serve.sh (llama-swap/helpers.nix checkServeSh) and fails with the right values
+  # when the fork changes them.
   #   files — { model; mtp ? null; mmproj ? null; }, each a source as in
   #           llama-swap/helpers.nix fileOf: an absolute path (used in place),
   #           { url; hash; }, or { hf; file; hash; rev ? "main"; } (both fetched
@@ -181,8 +183,22 @@ let
       name,
       quant,
       files,
+      # serve.sh: CTX
       ctx ? 163840,
-      maxOutput ? 32000,
+      # serve.sh: -n. OpenCode's limit.output; OpenCode sizes max_tokens = min(this,
+      # room left) and the server also caps output to the context left. Not SERVE.md's
+      # example 32000: that is exactly xhigh's cap + answer, so any trim cut xhigh.
+      maxOutput ? 131072,
+      # serve.sh: MOE_EFFORT_BUDGETS (thinking cap per effort, max = % of the room)
+      effortCaps ? {
+        low = 1000;
+        medium = 4000;
+        high = 12000;
+        xhigh = 20000;
+      },
+      maxPct ? 70,
+      # serve.sh: MOE_THINK_ANSWER (server default 12000), answer room on top of the cap
+      answer ? 12000,
       image ? false,
       effort ? "low",
       efforts ? [
@@ -193,34 +209,15 @@ let
         "max"
       ],
       tags ? [ ],
-      # Tuning on top of the fork's serve.sh (each measured on this box, see the model entry):
-      #   env  — MOE_* overrides, exported right before serve.sh's exec
-      #   args — extra llama-server flags (last one wins over serve.sh's)
-      #   cpus — taskset CPU list for the whole server (null = unpinned)
+      # Local overrides on top of serve.sh, all off by default:
+      #   env  — exported right before serve.sh's final exec (the later export wins)
+      #   args — extra llama-server flags (serve.sh appends "$@"; the last one wins)
+      #   cpus — taskset CPU list for the whole server
+      #   cacheRamMiB — --cache-ram + --cache-idle-slots (park idle sessions in RAM)
       env ? { },
       args ? [ ],
       cpus ? null,
-      # Host-RAM prompt cache (MiB) for juggling OpenCode sessions. The fork's fast
-      # paths (MOE_IDX_COMPACT, MOE_RS_REPLAY, KV lending) need ONE sequence, so it
-      # stays -np 1 and an idle session's state (KV + recurrent checkpoints) is parked
-      # here when another session's request arrives (--cache-idle-slots), then restored
-      # instead of re-prefilled. ~14 KiB/token of q8_0 KV + 3 x ~113 MiB checkpoints:
-      # a 90k-token session is ~1.6 GiB, so 8192 holds ~5 of those (oldest evicted
-      # first; a state bigger than the limit is not cached at all). serve.sh's own
-      # -cram 2048 fits about one. Parked states are anonymous memory, so under
-      # pressure they go to swap instead of evicting the expert page cache wholesale.
-      cacheRamMiB ? 8192,
-      # Thinking cap per effort (tokens) and the room the server keeps for the answer
-      # on top; nix owns these and passes them to serve.sh as MOE_EFFORT_BUDGETS /
-      # MOE_THINK_ANSWER (serve.sh's own values: the ones below, max 70%).
-      effortCaps ? {
-        low = 1000;
-        medium = 4000;
-        high = 12000;
-        xhigh = 20000;
-      },
-      maxPct ? 70, # `max` effort: thinking may use this % of the context left before compaction
-      answer ? 12000,
+      cacheRamMiB ? null,
       # DCP compress nudges (opencode/dcp.nix) in absolute tokens: reminders from
       # `min`, strong nudges from `max`. Fixed, NOT scaled with ctx: the window is
       # headroom before native compaction, while sessions are kept around the size
@@ -232,31 +229,17 @@ let
       },
     }:
     let
-      # Context room, so a long session compacts instead of erroring (2026-11-27: a
-      # 133k-token session at xhigh got the fork's "request exceeds the context
-      # window", 133398 + 20000 cap + 12000 answer > 163840, and OpenCode compacted
-      # out of the blue). OpenCode has one limit per model, not per effort, so:
-      #   - the server FITS the cap when the room runs short (MOE_THINK_ROOM_ERROR=0:
-      #     cap -> max(cap / 2, room - answer)) instead of returning that error.
-      #     Since 2026-11-28 that holds at ANY margin, not just near the room edge:
-      #     OpenCode sizes max_tokens itself (2.4.2 model-request.ts outputLimit:
-      #     floor(limit.context * 0.99) - measured - ceil(1.15 * estimated tail)), so
-      #     a big estimated tail in one turn can drop it below cap + answer while the
-      #     prompt is still under the compaction ceiling - the fork's old ungated
-      #     INVALID_REQUEST branch sporadically killed exactly those turns at
-      #     xhigh (needs 32000 = limit.output exactly) and high (needs 24000).
-      #     Invariant: room_error=0 must NEVER hard-refuse; re-check refuse() in
-      #     server-context.cpp on every llama.cpp rebase.
-      #   - OpenCode's input limit leaves exactly the worst fitted case free:
-      #     ctx - (largest cap / 2 + answer) = 163840 - 22000 = 141840, and OpenCode
-      #     compacts right there (compaction.buffer = 0, a last resort: DCP compresses
-      #     long before), so every effort, xhigh included, still gets at least half
-      #     its cap plus a full answer;
-      #   - `max` sizes its chained thinking to the context left before THAT point
-      #     (MOE_THINK_CHAIN_RESERVE = ctx - the compaction point; the fork assumed 33000).
+      # OpenCode's native compaction point (compaction.buffer = 0: a last resort, DCP
+      # compresses long before). serve.sh keeps MOE_THINK_ROOM_ERROR on, so a request
+      # whose effort no longer fits gets the server's context-overflow error, and
+      # OpenCode compacts right then (2026-11-27 log: a 133k session at xhigh,
+      # 133398 + 20000 + 12000 > 163840): xhigh from ~131k, high from ~139k. This
+      # limit is the backstop for the cheaper efforts, which still fit past that:
+      # ctx - (largest cap / 2 + answer) = 163840 - 22000 = 141840.
+      # The fork's near-limit tolerance (10 %, server-context.cpp refuse()) keeps
+      # OpenCode's shrinking max_tokens from tripping the invalid-request error there.
       # DCP's nudges (opencode/dcp.nix) are relative to the same inputLimit.
       inputLimit = ctx - (lib.foldl' lib.max 0 (lib.attrValues effortCaps) / 2 + answer);
-      compactAt = inputLimit;
     in
     {
       kind = "tiered";
@@ -264,26 +247,20 @@ let
       mtp = "sidecar"; # in serve.sh; only here for the derived "mtp" tag
       reasoningBudget = effortCaps.xhigh or (lib.foldl' lib.max 0 (lib.attrValues effortCaps)); # max has no fixed one
       inherit inputLimit compressAt;
-      # derived server knobs first, the model entry's own env overrides them
-      env = {
-        MOE_EFFORT_BUDGETS = lib.concatStringsSep "," (
-          lib.mapAttrsToList (e: c: "${e}:${toString c}") effortCaps ++ [ "max:${toString maxPct}%" ]
-        );
-        MOE_THINK_ANSWER = answer;
-        MOE_THINK_ROOM_ERROR = 0;
-        MOE_THINK_CHAIN_RESERVE = ctx - compactAt;
-      }
-      // env;
       inherit
         name
         quant
         files
         ctx
         maxOutput
+        effortCaps
+        maxPct
+        answer
         image
         effort
         efforts
         tags
+        env
         args
         cpus
         cacheRamMiB

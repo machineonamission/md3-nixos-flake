@@ -330,36 +330,74 @@ let
     };
     capabilities = capabilities s;
   };
-  # A model on the fork's tiered MoE runtime: every flag and MOE_* knob comes
-  # from the fork's serve.sh (tieredServe above); only the port is ours. serve.sh
+  # The numbers OpenCode is told about a tiered model (presets.nix tieredModel) are
+  # copies of the fork's serve.sh, since the tablet builds the OpenCode config without
+  # the fork. Read them back from serve.sh here and fail the build when they differ.
+  checkServeSh =
+    s:
+    let
+      lines = lib.splitString "\n" (builtins.readFile "${llama-cpp-ruby-src}/serve.sh");
+      grab = re: lib.findFirst (m: m != null) null (map (l: builtins.match re l) lines);
+      one =
+        re: what:
+        let
+          m = grab re;
+        in
+        if m == null then throw "serve.sh: no ${what} found" else lib.head m;
+      budgets = lib.listToAttrs (
+        map (
+          kv:
+          let
+            p = lib.splitString ":" kv;
+          in
+          lib.nameValuePair (lib.head p) (lib.last p)
+        ) (lib.splitString "," (one "export MOE_EFFORT_BUDGETS=([^ ]+)" "MOE_EFFORT_BUDGETS"))
+      );
+      answer = grab "export MOE_THINK_ANSWER=([0-9]+).*";
+      actual = {
+        ctx = lib.toInt (one "CTX=([0-9]+)" "CTX=");
+        maxOutput = lib.toInt (one ".* -n ([0-9]+) .*" "-n on the exec line");
+        effortCaps = lib.mapAttrs (_: lib.toInt) (removeAttrs budgets [ "max" ]);
+        maxPct = lib.toInt (lib.removeSuffix "%" budgets.max);
+        answer = if answer == null then 12000 else lib.toInt (lib.head answer); # server default
+      };
+      expected = lib.getAttrs (lib.attrNames actual) s;
+    in
+    if actual == expected then
+      true
+    else
+      throw "llm: ${s.name}: presets.nix tieredModel no longer matches the fork's serve.sh. Set ${builtins.toJSON actual} (now ${builtins.toJSON expected}).";
+
+  # A model on the fork's tiered MoE runtime: serve.sh as the fork ships it, only
+  # the port is ours (plus the optional local overrides in presets.nix). serve.sh
   # keeps its cap-notice state under $HOME/.cache, so HOME points into
   # llama-swap's writable cache dir (the service is a DynamicUser).
-  tiered = s: {
-    inherit (s) name;
-    cmd = toString (
-      lib.optionals (s.cpus != null) [
-        (lib.getExe' pkgs-llama.util-linux "taskset")
-        "-c ${s.cpus}"
-      ]
-      ++ [
-        (lib.getExe (tieredServe s.id s))
-        "--port \${PORT}"
-        # the spec's context window (serve.sh hardcodes CTX=163840; the last -c wins)
-        "-c ${toString s.ctx}"
-        # multi-session prompt cache, see presets.nix tieredModel cacheRamMiB
-        "--cache-ram ${toString s.cacheRamMiB} --cache-idle-slots"
-      ]
-      ++ s.args
-    );
-    env = [ "HOME=/var/cache/llama-swap" ];
-    checkEndpoint = "/health";
-    capabilities = capabilities s;
-    metadata = {
-      inherit (s) quant;
-      max_input_tokens = s.ctx;
-      max_output_tokens = s.maxOutput;
+  tiered =
+    s:
+    assert checkServeSh s;
+    {
+      inherit (s) name;
+      cmd = toString (
+        lib.optionals (s.cpus != null) [
+          (lib.getExe' pkgs-llama.util-linux "taskset")
+          "-c ${s.cpus}"
+        ]
+        ++ [
+          (lib.getExe (tieredServe s.id s))
+          "--port \${PORT}"
+        ]
+        ++ lib.optional (s.cacheRamMiB != null) "--cache-ram ${toString s.cacheRamMiB} --cache-idle-slots"
+        ++ s.args
+      );
+      env = [ "HOME=/var/cache/llama-swap" ];
+      checkEndpoint = "/health";
+      capabilities = capabilities s;
+      metadata = {
+        inherit (s) quant;
+        max_input_tokens = s.ctx;
+        max_output_tokens = s.maxOutput;
+      };
     };
-  };
 in
 {
   inherit llama-cpp llama-cpp-ruby tieredServe;
