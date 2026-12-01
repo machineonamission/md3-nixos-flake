@@ -11,6 +11,7 @@
 #                (on the ruriww fork's binary, ruby = true)
 #   tieredModel — a model served by the ruriww fork's serve.sh (ruby-llama-serve)
 #   titleModel — a tiny title-generation model on the Intel iGPU (Vulkan0)
+#   audioModel — a native audio-input (omni / audio-LM) model on the RTX
 { lib }:
 let
   # Arguments (only name + hf are required):
@@ -301,6 +302,77 @@ let
         ;
     };
 
+  # Native audio-INPUT models (speech, sound, music understanding; text out), for
+  # experimenting. Not coders and not in any profile: each one claims the whole
+  # RTX like a coder (llama-swap/default.nix routing) and offloads MoE experts to
+  # RAM with --fit, like the coders. The audio encoder lives in the mmproj and runs
+  # on CUDA0 (an encoder on the CPU is slow, and Vulkan0/ANV garbles clip_encode).
+  # Check a new mmproj really HAS the audio tower (clip.has_audio_encoder in its
+  # GGUF header): plenty of omni repos ship a vision-only one.
+  #   hf        — "repo" or "repo:QUANT" (-hf)
+  #   hfFile    — exact GGUF (-hff); needed when the quant name isn't a tag
+  #   mmprojUrl — mmproj from another repo (-mmu), when the model's repo has none
+  #               with audio; null = pick the repo's own (--mmproj-auto: closest
+  #               quant bits to the model's)
+  #   thinking  — the model can think: -rea on (+ --reasoning-budget), else -rea off
+  #   efforts   — the effort variants OpenCode offers; default low/medium/high when
+  #               thinking, none otherwise. [] for a model that always thinks
+  #               (the variants would do nothing)
+  #   sampling  — the vendor's recommended sampler flags
+  #   image     — the mmproj also has a vision tower
+  #   ctx / fitCtx / fitt / kvq — as in `model`
+  audioModel =
+    {
+      name,
+      hf,
+      quant,
+      hfFile ? null,
+      mmprojUrl ? null,
+      image ? false,
+      tools ? false,
+      thinking ? false,
+      efforts ? lib.optionals thinking [
+        "low"
+        "medium"
+        "high"
+      ],
+      effort ? (if thinking then "medium" else "none"),
+      reasoningBudget ? 8192,
+      ctx ? 65536,
+      fitCtx ? null,
+      fitt ? null,
+      kvq ? "q8_0",
+      maxOutput ? 16384,
+      sampling ? "--temp 0.7 --top-k 20 --top-p 0.8 --min-p 0.0",
+      tags ? [ ],
+      extra ? [ ],
+    }:
+    {
+      kind = "audio";
+      audio = true;
+      inherit
+        efforts
+        name
+        hf
+        quant
+        hfFile
+        mmprojUrl
+        image
+        tools
+        thinking
+        effort
+        reasoningBudget
+        ctx
+        fitCtx
+        fitt
+        kvq
+        maxOutput
+        sampling
+        tags
+        extra
+        ;
+    };
+
   # Home Assistant voice model (the `voice` selector in profiles.nix), thinking off.
   # A voice turn is 2-3 short tool rounds, so generation speed is what you wait on.
   #   hf      — "repo:QUANT" (llama-server -hf syntax)
@@ -361,5 +433,6 @@ in
     tieredModel
     titleModel
     voiceModel
+    audioModel
     ;
 }

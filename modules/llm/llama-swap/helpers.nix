@@ -141,10 +141,75 @@ let
       EOF
       chmod +x $out/bin/ruby-serve-${id}
     '';
+  # withHf: llama-server behind a launcher that does two things llama.cpp won't:
+  #
+  # 1. Hugging Face auth. llama.cpp only reads $HF_TOKEN (or -hft), never
+  #    huggingface_hub's token file, so the launcher resolves it the way the `hf`
+  #    CLI does: $HF_TOKEN, else the systemd credential `hf-token` (llama-swap/
+  #    default.nix loads melody's `hf auth login` token, the service can't read
+  #    /home), else $HF_TOKEN_PATH, else $HF_HOME/token (~/.cache/huggingface/token).
+  #    A token gives gated repos and higher rate limits; without one, public
+  #    downloads still work.
+  # 2. Download progress in the logs. llama.cpp draws its progress bar only on a
+  #    TTY, and llama-swap captures output through a pipe. So while partial
+  #    downloads (*.downloadInProgress) exist under $LLAMA_CACHE, it prints one
+  #    line per file every 5 s (size + rate). It gives up after 30 s with nothing
+  #    in progress, and dies with the server.
+  withHf =
+    name: bin:
+    pkgs-llama.writeShellScript "${name}-hf" ''
+      if [ -z "''${HF_TOKEN:-}" ]; then
+        for f in "''${CREDENTIALS_DIRECTORY:-/nonexistent}/hf-token" "''${HF_TOKEN_PATH:-}" \
+          "''${HF_HOME:-''${HOME:-/nonexistent}/.cache/huggingface}/token"; do
+          if [ -n "$f" ] && [ -s "$f" ] && [ -r "$f" ]; then
+            HF_TOKEN=$(tr -d '[:space:]' < "$f")
+            export HF_TOKEN
+            break
+          fi
+        done
+      fi
+
+      cache=''${LLAMA_CACHE:-}
+      if [ -n "$cache" ] && [ -d "$cache" ]; then
+        server=$$
+        (
+          declare -A last
+          idle=0
+          while kill -0 "$server" 2>/dev/null && [ "$idle" -lt 6 ]; do
+            parts=$(find "$cache" -name '*.downloadInProgress' -printf '%s %P\n' 2>/dev/null)
+            if [ -z "$parts" ]; then
+              idle=$((idle + 1))
+            else
+              idle=0
+              while read -r size path; do
+                rate=$(( (size - ''${last[$path]:-$size}) / 5 / 1048576 ))
+                last[$path]=$size
+                # models--<org>--<repo>/blobs/<sha256>.downloadInProgress
+                repo=''${path%%/*}
+                repo=''${repo#models--}
+                blob=''${path##*/}
+                printf '\e[36m[download]\e[0m %s (blob %.12s)  %d MiB  (%d MiB/s)\n' \
+                  "''${repo/--//}" "$blob" $((size / 1048576)) "$rate" >&2
+              done <<< "$parts"
+            fi
+            sleep 5
+          done
+        ) &
+      fi
+
+      exec ${bin} "$@"
+    '';
+
   # The llama.cpp the models run on: upstream master by default, the ruriww fork's
   # binary (ruby-llama-server) for specs with `ruby = true` (presets.nix).
-  server = lib.getExe' llama-cpp "llama-server";
-  rubyServer = lib.getExe' llama-cpp-ruby "ruby-llama-server";
+  server = withHf "llama-server" (lib.getExe' llama-cpp "llama-server");
+  rubyServer = withHf "ruby-llama-server" (lib.getExe' llama-cpp-ruby "ruby-llama-server");
+
+  # Every model logs the same way (llama-swap's log view + journal, `logToStdout`
+  # in default.nix): -lv 4 = trace, one step above info (prompt-cache and slot
+  # scheduling decisions). Not 5 (debug): that logs a line per generated token.
+  # Colors are forced on: llama.cpp's `auto` sees llama-swap's pipe, not a TTY.
+  logFlags = "-lv 4 --log-colors on --log-prefix --log-timestamps";
 
   # Where a SEPARATE draft head runs. igpu keeps 100% of the RTX VRAM for the coder.
   draftDevice = {
@@ -174,7 +239,7 @@ let
       ++ draftDevice.${mtp.device or "igpu"};
 
   capabilities = s: {
-    "in" = [ "text" ] ++ lib.optional s.image "image";
+    "in" = [ "text" ] ++ lib.optional s.image "image" ++ lib.optional (s.audio or false) "audio";
     out = [ "text" ];
     inherit (s) tools;
     context = s.ctx;
@@ -219,7 +284,7 @@ let
         "-np ${toString s.np}"
         "-cb --cache-prompt --cache-ram -1 --cache-idle-slots"
         "--slots --threads-http -1 --metrics --webui"
-        "-lv 3 --log-colors on --log-prefix --log-timestamps"
+        logFlags
         "--no-warmup"
         "--n-predict ${toString s.maxOutput}"
         "--reasoning-budget ${toString s.reasoningBudget}"
@@ -259,6 +324,7 @@ let
       "-np 1 -t 4 -tb 8"
       "--no-warmup"
       "--device Vulkan0"
+      logFlags
     ];
     checkEndpoint = "/health";
     ttl = 120;
@@ -319,6 +385,7 @@ let
         "--spec-type ngram-mod"
         "--host 0.0.0.0"
         "--no-warmup"
+        logFlags
       ]
       ++ s.extra
     );
@@ -330,6 +397,62 @@ let
     };
     capabilities = capabilities s;
   };
+  # Native audio-input model (presets.nix audioModel) on the RTX: placed like a
+  # coder (--fit spills MoE experts to RAM, claims the whole card), with the mmproj
+  # (audio encoder + projector, often a vision tower too) on CUDA0. --fit counts the
+  # mmproj in its budget. Audio arrives as `input_audio` parts on /v1/chat/completions.
+  audio = s: {
+    inherit (s) name;
+    cmd = toString (
+      [
+        server
+        "--port \${PORT}"
+        "-hf ${s.hf}"
+      ]
+      ++ lib.optional (s.hfFile != null) "-hff ${s.hfFile}"
+      ++ (if s.mmprojUrl != null then [ "-mmu ${s.mmprojUrl}" ] else [ "--mmproj-auto" ])
+      ++ [
+        "--mmproj-offload --mmproj-device CUDA0"
+        "--load-mode auto"
+        "-t 8 -tb 16"
+        "--poll 50"
+        "-dev CUDA0 -ngl auto -mg 0"
+        "-fa on"
+        "--repack"
+        "--fit on"
+        (if s.fitCtx != null then "--fit-ctx ${toString s.fitCtx}" else "-c ${toString s.ctx}")
+        "-fitt ${toString (if s.fitt != null then s.fitt else fitTarget)}"
+        s.sampling
+        (
+          if s.thinking then
+            "-rea on --reasoning-budget ${toString s.reasoningBudget}"
+          else
+            "-rea off --reasoning-budget 0"
+        )
+        "--jinja"
+        "--cache-type-k ${s.kvq} --cache-type-v ${s.kvq}"
+        "--host 0.0.0.0"
+        "-np 1"
+        "--cache-prompt --cache-ram -1"
+        "--slots --threads-http -1 --metrics --webui"
+        logFlags
+        "--no-warmup"
+        "--n-predict ${toString s.maxOutput}"
+      ]
+      ++ s.extra
+    );
+    checkEndpoint = "/health";
+    capabilities = capabilities s;
+    metadata = {
+      hf_repo = s.hf;
+      inherit (s) quant;
+      max_input_tokens = s.ctx;
+      max_output_tokens = s.maxOutput;
+    }
+    // lib.optionalAttrs (s.hfFile != null) { hf_file = s.hfFile; }
+    // lib.optionalAttrs (s.mmprojUrl != null) { mmproj_url = s.mmprojUrl; };
+  };
+
   # The numbers OpenCode is told about a tiered model (presets.nix tieredModel) are
   # copies of the fork's serve.sh, since the tablet builds the OpenCode config without
   # the fork. Read them back from serve.sh here and fail the build when they differ.
@@ -387,6 +510,7 @@ let
           "--port \${PORT}"
         ]
         ++ lib.optional (s.cacheRamMiB != null) "--cache-ram ${toString s.cacheRamMiB} --cache-idle-slots"
+        ++ [ logFlags ] # serve.sh appends "$@" after its own flags, so these win
         ++ s.args
       );
       env = [ "HOME=/var/cache/llama-swap" ];
@@ -409,6 +533,7 @@ in
         title
         voice
         tiered
+        audio
         ;
     }
     .${s.kind}

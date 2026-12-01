@@ -196,6 +196,24 @@ Benchmarks and the eval harness live in `~/Projects/home-assistant-server/voice/
 AGENTS.md). The iGPU is slower than the CPU for this, so it's deliberately unused. Coder `fitt`
 defaults were raised to 768/1024 MiB after Tiel OOM'd on the first request with 128.
 
+### Audio-input models (`audioModel`, kind `audio`)
+Experiments with native audio understanding (not coders, in no profile): Qwen3-Omni-30B-A3B
+Instruct/Thinking/Captioner, Nemotron-3-Nano-Omni, gemma-4-12b-audio, music-flamingo,
+Voxtral-Small-24B (models.nix has the why and the sizes). Placed like coders (claim the whole
+`vram` pool, `--fit` spills experts), mmproj forced onto CUDA0. Many omni repos ship a
+VISION-ONLY mmproj (mudler's and unsloth's Nemotron ones): check `clip.has_audio_encoder` in
+the GGUF header (an HTTP range request of the first few MB is enough) and use `mmprojUrl` to
+take one from another repo. Audio goes in as `input_audio` parts on /v1/chat/completions.
+
+### HF auth + logs (all models)
+helpers.nix `withHf` wraps llama-server: llama.cpp only reads `$HF_TOKEN`, so the wrapper
+loads melody's `hf auth login` token from the systemd credential `hf-token` (default.nix;
+missing file = anonymous, not fatal; restart llama-swap after re-login). It also logs
+`[download]` lines (size, rate) while `*.downloadInProgress` files exist, since llama.cpp's
+progress bar is TTY-only. `logFlags`: `-lv 4` (trace; 5 logs every token) + forced colors.
+llama-swap: `logLevel debug`, `logToStdout proxy,upstream` (so `journalctl -fu llama-swap`
+shows the models too).
+
 ## OpenCode config
 
 ~/.config/opencode/opencode.json and dcp.jsonc (DCP plugin, opencode/dcp.nix) are

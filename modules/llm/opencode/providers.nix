@@ -68,7 +68,9 @@ let
         output = s.maxOutput;
       };
       capabilities = {
-        input = [ "text" ] ++ lib.optional s.image "image";
+        # audio: presets.nix audioModel (OpenCode sends audio attachments only
+        # to models that list it)
+        input = [ "text" ] ++ lib.optional s.image "image" ++ lib.optional (s.audio or false) "audio";
         output = [ "text" ];
         inherit (s) tools;
         temperature = true;

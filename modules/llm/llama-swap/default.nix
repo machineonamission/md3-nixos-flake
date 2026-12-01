@@ -48,13 +48,18 @@ let
       targets;
 
   # Capacity router (routing below). One pool, the RTX's VRAM in MiB. Coders
-  # use `--fit on`, which grabs whatever VRAM is free, so each claims the whole
-  # pool: two coders, or a coder + the GPU voice model, can't coexist. CPU and
-  # iGPU models claim nothing, so nothing evicts them and they evict nothing.
+  # and audio models use `--fit on`, which grabs whatever VRAM is free, so each
+  # claims the whole pool: two of them, or one + the GPU voice model, can't
+  # coexist. CPU and iGPU models claim nothing, so nothing evicts them and they
+  # evict nothing.
   vramMiB = 16000;
   routing =
     s:
-    if s.kind == "coder" || s.kind == "tiered" then
+    if lib.elem s.kind [
+      "coder"
+      "tiered"
+      "audio"
+    ] then
       {
         capacities.vram = vramMiB;
         evict_cost = 100; # never worth unloading for voice (the selector skips it anyway)
@@ -103,6 +108,13 @@ in
         // lib.optionalAttrs (p ? settings) { inherit (p) settings; }
       ) catalog.profiles;
       healthCheckTimeout = 500; # seconds; big models load slowly
+
+      # Logs are watched live: llama-swap's own decisions at debug, and every
+      # stream except per-request HTTP access lines also goes to stdout (= the
+      # journal: `journalctl -fu llama-swap`), not only to the web UI's log view.
+      # The models' own verbosity/colors are helpers.nix logFlags.
+      logLevel = "debug";
+      logToStdout = "proxy,upstream";
       sendLoadingState = false; # don't inject loading updates into reasoning
       includeAliasesInList = false;
 
@@ -120,6 +132,18 @@ in
   # Vulkan loader straight at Intel's ICD (exposes the iGPU as Vulkan0; the RTX
   # is reached through CUDA).
   systemd.services.llama-swap.environment.VK_ICD_FILENAMES = config.meldesktop.intelIcd;
+
+  # Hugging Face auth for llama-server's -hf downloads: melody's `hf auth login`
+  # token, handed to the service as a systemd credential (the DynamicUser can't
+  # read /home; the service manager reads it at start and exposes a private copy
+  # in $CREDENTIALS_DIRECTORY). helpers.nix withHf turns it into $HF_TOKEN. The
+  # empty SetCredential is the fallback that makes a missing token file non-fatal
+  # (logged out of hf = anonymous downloads, not a dead llama-swap). Picked up at
+  # the next service start, so after `hf auth login`: systemctl restart llama-swap.
+  systemd.services.llama-swap.serviceConfig = {
+    LoadCredential = [ "hf-token:/home/melody/.cache/huggingface/token" ];
+    SetCredential = [ "hf-token:" ];
+  };
 
   # Drop-in place for local model files (models.nix `files` paths). Owned by
   # melody so files can be moved in without root; the DynamicUser service can't
