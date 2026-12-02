@@ -36,11 +36,13 @@ in
       RemainAfterExit = true;
     };
     # The CLI autoconnects to the local server (port 6742); retry until it has
-    # detected the devices. "off" where a device has it, else static black.
+    # detected the devices. "Direct" + black is the only mode every device
+    # (Corsair RAM, MSI board, Razer peripherals) supports; "off"/"static"
+    # error on some devices — and the CLI still exits 0 on those errors, so a
+    # fallback chain on the exit code never fires.
     script = ''
       for i in $(seq 30); do
-        if ${openrgb}/bin/openrgb --client 127.0.0.1:6742 --mode off \
-          || ${openrgb}/bin/openrgb --client 127.0.0.1:6742 --mode static --color 000000; then
+        if ${openrgb}/bin/openrgb --client 127.0.0.1:6742 --mode Direct --color 000000; then
           exit 0
         fi
         sleep 1
