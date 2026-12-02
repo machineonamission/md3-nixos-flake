@@ -10,9 +10,9 @@
 #
 # Nix stays authoritative: every catalog entry is passed as `extraModels` with
 # the full truth from modules/llm/models — name, limits (ctx / inputLimit /
-# maxOutput), tools, image, the model's effort ladder, and its default effort
-# (model-level settings.reasoningEffort). The plugin merges each extraModels
-# entry OVER the discovered one, so:
+# maxOutput), tools, image, audio, the model's effort ladder, and its default
+# effort (model-level settings.reasoningEffort). The plugin merges each
+# extraModels entry OVER the discovered one, so:
 #   * the Nix limits always win (the fork's /props currently reports only
 #     ["max"] as effort levels — the server's honest-but-incomplete view),
 #   * profiles/selectors get the ctx this file computes (swap serves none),
@@ -42,6 +42,11 @@ let
     input = s.inputLimit or (s.ctx - s.ctx * catalog.compactionHeadroomPct / 100);
     output = s.maxOutput;
     inherit (s) tools image;
+    # audio-INPUT model (presets.nix audioModel sets `audio = true`; plain
+    # models and profiles have no audio attr). OpenCode gates every audio part
+    # on capabilities.input containing "audio" — without this flag the listen
+    # MCP tool result becomes an "does not support audio input" error string.
+    audio = s.audio or false;
     efforts =
       s.efforts or [
         "low"
