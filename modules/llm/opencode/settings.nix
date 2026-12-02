@@ -23,6 +23,10 @@
   # path to the opencode-llama plugin (flake input, desktop); null = no plugin,
   # the llama-swap provider stays hand-written in providers.nix (tablet).
   llamaPlugin ? null,
+  # runtime for the `listen` audio MCP server (see mcp.servers below); null on
+  # the tablet, which has no plugin.
+  bun ? null,
+  ffmpeg ? null,
 }:
 let
   permissions = import ./permissions.nix { inherit home; };
@@ -125,6 +129,25 @@ in
     gh_grep = {
       type = "remote";
       url = "https://mcp.grep.app";
+    };
+  }
+  # `listen`: feeds audio files (recordings, voice notes) to the audio-input
+  # models. OpenCode's own attachment pipeline drops audio, but MCP tool
+  # results pass audio through to the model request. bun runs the TS directly
+  # from the flake input checkout; ffmpeg normalises everything else to the
+  # one format every path accepts (16 kHz mono WAV). Gated on llamaPlugin so
+  # the tablet (no plugin, no audio models) stays byte-identical.
+  // lib.optionalAttrs (llamaPlugin != null && bun != null && ffmpeg != null) {
+    audio = {
+      type = "local";
+      command = [
+        "${bun}/bin/bun"
+        "${llamaPlugin}/src/mcp-listen.ts"
+      ];
+      environment = {
+        FFMPEG = "${ffmpeg}/bin/ffmpeg";
+        FFPROBE = "${ffmpeg}/bin/ffprobe";
+      };
     };
   };
 
