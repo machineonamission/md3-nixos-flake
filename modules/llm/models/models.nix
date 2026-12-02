@@ -484,6 +484,11 @@
       thinking = true;
       ctx = 131072;
       fitCtx = 32768;
+      # headless fitTarget is 128 — far too thin here: --fit doesn't count the
+      # mmproj CUDA buffers, CUDA-graph capture or cublas workspaces (~0.8 GB
+      # unaccounted at load, 90 MiB free -> cublas cudaMalloc OOM on the first
+      # decode, 2026-12-02). Pin enough headroom for those on every mode.
+      fitt = 2048;
       sampling = "--temp 1.0 --top-k 64 --top-p 0.95 --min-p 0.0";
       tags = [ "gemma" ];
     };
