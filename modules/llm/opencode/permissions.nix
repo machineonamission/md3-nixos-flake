@@ -1,163 +1,202 @@
-# permissions.nix — global permission rules + the M2 agents (OpenCode v2).
+# permissions.nix — permission rules for every OpenCode agent (v2).
 #
-# How v2 evaluates (https://opencode.ai/v2/docs/permissions):
-#   * every agent's list = built-in base ++ `global` ++ that agent's rules,
-#     and the LAST matching rule wins (no match at all = ask)
-#   * the built-in base starts with `* * allow` (+ ask on *.env), so
-#     "allow X *" rules are only needed to undo an earlier ask/deny
-#   * `*` matches anything INCLUDING `/`, patterns match the whole value
-#   * read/edit resources: paths inside the project are RELATIVE
-#     (`src/main.rs`), outside it they are canonical ABSOLUTE paths. So
-#     `edit /*` = "edit outside the project" and `edit *` = "edit anything".
-#     (`./*` matches nothing.) `~` / `$HOME` are expanded for read/edit/
-#     external_directory, NOT for shell.
-#   * shell resources are the raw command text (each part of a compound
-#     command is checked; any deny wins), so a shell pattern can't say
-#     "inside the project dir": the descriptions carry that as behaviour.
-#     A broad shell DENY therefore also kills `...; cat log` in any agent: keep
-#     shell denies for things that must never run (2026-11-28: `deny cat *` /
-#     `deny find *` as guards broke NO RESTRICTIONS; tool preference now lives
-#     in ~/.config/opencode/AGENTS.md instead)
-#   * Code Mode (`execute`) is not a bypass: tools called inside it, its Bun file
-#     ops (read/edit) and its OpenCode API calls (`shell "opencode api <m> <path>"`)
-#     are checked like direct calls
-#   * subagents run with THEIR agent's rules, not the caller's
+# Design (2026-12-01): trust by default, minimal hard blocks. The coders are strong
+# and run unattended with dozens of commands per turn, so in Builder everything runs.
+# What makes that safe is NixOS, not patterns: the system is immutable without root
+# (/nix/store, /etc and the boot entries need sudo, every switch is a rollbackable
+# generation), so an unprivileged agent can only touch $HOME (git + OpenCode snapshots).
+# The blocks are therefore:
+#   1. privilege escalation (Builder and below). Howdy face unlock
+#      (hardware/face-unlock.nix) answers sudo AND polkit, so with Melody at the desk
+#      `sudo`, `pkexec`, `run0` and system-level `systemctl` changes would pass
+#      silently. Denied in Builder, ask in System Admin, allowed in NO RESTRICTIONS.
+#   2. `rm -r` of $HOME or / itself (every agent; never in the way of real work).
+#   3. reading/writing the tokens in ~/.config/opencode/secrets (every agent).
+# No tool-preference rules (native tools over shell is guidance in the global
+# AGENTS.md), no edit locks, git push allowed (M2's own git identity).
+# Modes: Isolated (no fs) < Planner (read-only shell, the rest asks) < Builder <
+# System Admin (+ sudo on ask) < NO RESTRICTIONS.
 #
-# Because agent rules come after `global`, an agent's broad `shell * allow`
-# would cancel every global ask/deny. So the rules that must ALWAYS hold are
-# in `guards` and appended at the very end of every agent (and global).
+# How v2 evaluates (core/src/permission.ts, permission/policy.ts, config/plugin/agent.ts):
+#   * an agent's list = its built-in rules ++ `global` (from every loaded config,
+#     including a project's opencode.json) ++ its own `agents.<id>.permissions`;
+#     the LAST matching rule wins, no match = ask. The built-in base is `* * allow`
+#     (+ ask on *.env reads).
+#   * `*` matches anything INCLUDING `/` and spaces; a trailing ` *` also matches
+#     nothing (`sudo *` matches `sudo`). No literal `*`, no "and not": a later
+#     `allow *foo*` re-allows EVERY command containing foo. read/edit resources inside
+#     the project are RELATIVE, outside it canonical ABSOLUTE (`edit /*` = outside the
+#     project). `~`/`$HOME` are expanded for read/edit/external_directory, NOT shell.
+#   * shell resources are the raw text of EACH part of a compound command, redirects
+#     included (`a | b; c` = three resources, all must pass), so `x && sudo y` is
+#     caught by `sudo *` and no `* sudo *` forms are needed.
+#   * with any shell deny configured, a command the scanner can't parse (eval, dynamic
+#     execution) is refused with "rewrite it without eval".
+#   * an ASK is settled by saved "Allow always" approvals (DB table `permission`, per
+#     project, every agent); a DENY is final.
+#   * subagents run with THEIR agent's rules -> `general` is pinned to Builder's.
+#   * the tool list a model sees is filtered by its policy, and `global` is also
+#     appended to the hidden tool-less title/summary agents (built-in `* * deny`), so
+#     `global` holds denies only.
+#   * a turn's agent is fixed when it starts; a switch applies from the next message.
 #
-# SAVED APPROVALS (2.4.2 core/src/permission.ts + permission/policy.ts): a config
-# DENY is final, but a config ASK is then settled by the "Allow always" approvals
-# OpenCode saved in its DB (table `permission`, per project, shared by EVERY
-# agent). Clicking "Allow always" saves a command-prefix pattern such as `rm *`,
-# which from then on also silently allows `rm ~/.config/opencode/x` in Planner.
-# Nothing in the config can stop that, so: only denies are hard guarantees; prefer
-# "Allow once" on guard asks; clear stale approvals in OpenCode's permission
-# settings (or the `permission` table).
+# Built-in `build` (the UI falls back to it when it loses the selection: the
+# 2026-12-01 "vape carts" session silently went M2.2 -> build, and global then asked
+# for every command) and `plan` are hidden and carry Builder / Planner rules.
 { home }:
 let
-  inherit (builtins) map;
+  inherit (builtins) map concatMap;
   rule = effect: action: resource: { inherit action resource effect; };
   allow = rule "allow";
   ask = rule "ask";
   deny = rule "deny";
 
-  # Last in every list, so no agent can loosen them.
+  # Every agent, last. `rm <flags> ~` etc. as a whole word, so `rm -rf ~/x/build`
+  # is untouched.
   guards = [
-    # agent instructions (AGENTS.md slim for local models, CLAUDE.md long-form for
-    # Claude Code) + the opencode config dir: always ask
-    (ask "edit" "*AGENTS.md")
-    (ask "shell" "*AGENTS.md*")
-    (ask "edit" "*CLAUDE.md")
-    (ask "shell" "*CLAUDE.md*")
-    (ask "edit" "~/.config/opencode/*")
-  ]
-  # shell resources are raw command text (no ~ expansion), so name each spelling of
-  # the real config dir: a bare `*.config/opencode/*` also asked for scratch copies
-  # like /tmp/x/.config/opencode
-  ++ map (ask "shell") [
-    "*~/.config/opencode*"
-    "*${home}/.config/opencode*"
-    "*$HOME/.config/opencode*"
-    "*\${HOME}/.config/opencode*"
-    "*$XDG_CONFIG_HOME/opencode*"
-  ]
-  ++ [
-    # tokens the config loads via {file:} (default.nix): never readable
     (deny "read" "~/.config/opencode/secrets/*")
     (deny "edit" "~/.config/opencode/secrets/*")
     (deny "shell" "*opencode/secrets*")
-    (ask "shell" "git push *")
+  ]
+  ++ map (t: deny "shell" "rm * ${t} *") [
+    "/"
+    "~"
+    "~/"
+    "$HOME"
+    "$HOME/"
+    "\${HOME}"
+    "/home"
+    home
+    "${home}/"
   ];
 
+  # Privilege escalation, incl. polkit (Howdy-unlockable, see header).
+  escalation = [
+    "sudo *"
+    "doas *"
+    "pkexec *"
+    "run0 *"
+    "su *"
+    "nixos-rebuild *--sudo*"
+    "nixos-rebuild *--use-remote-sudo*"
+  ]
+  # system-level systemctl changes go through polkit; --user ones don't
+  ++ map (v: "systemctl ${v} *") [
+    "start" "stop" "restart" "reload" "try-restart" "reload-or-restart" "kill"
+    "enable" "disable" "reenable" "mask" "unmask" "edit" "revert" "link" "preset"
+    "set-property" "set-default" "isolate" "daemon-reload" "daemon-reexec"
+    "set-environment" "unset-environment"
+  ];
+  userSystemctl = [
+    (allow "shell" "systemctl --user *")
+    (allow "shell" "systemctl * --user *")
+  ];
 
-  # `rules` go after global; `final` after the guards (only for denies that
-  # must beat the guards' asks, e.g. Isolated).
   agent =
-    {
-      description,
-      rules ? [ ],
-      final ? [ ],
-    }:
+    { description, rules }:
     {
       mode = "all";
       inherit description;
-      permissions = rules ++ guards ++ final;
+      permissions = rules ++ guards;
     };
 
-  # edits inside the project are free, outside it ask
-  projectEdits = [
+  builderRules = [
+    (allow "edit" "*")
+    (allow "shell" "*")
+  ]
+  ++ map (deny "shell") escalation
+  ++ userSystemctl;
+
+  # Planner: read-only commands run, anything else asks (Melody is watching in this
+  # mode). Edits in the project, /tmp and plan files; elsewhere ask.
+  plannerShell = [
+    (ask "shell" "*")
+  ]
+  ++ map (c: allow "shell" "${c} *") [
+    "ls" "tree" "cat" "bat" "head" "tail" "less" "wc" "file" "stat" "du" "df"
+    "grep" "rg" "ag" "fd" "find" "locate" "which" "type" "realpath" "readlink" "basename" "dirname"
+    "sort" "uniq" "cut" "tr" "awk" "sed" "jq" "yq" "diff" "cmp" "comm" "column" "nl" "xxd" "od" "strings"
+    "echo" "printf" "true" "false" "test" "[" "pwd" "date" "printenv" "id" "whoami" "hostname" "uname"
+    "ps" "pgrep" "free" "uptime" "lsblk" "lscpu" "lspci" "lsusb" "ip" "ss" "nvidia-smi" "sensors"
+    "journalctl" "systemctl status" "systemctl --user status" "systemctl show" "systemctl --user show"
+    "systemctl list-units" "systemctl --user list-units" "systemctl cat" "systemctl --user cat"
+    "systemctl is-active" "systemctl --user is-active" "systemctl is-enabled" "systemctl --user is-enabled"
+    "git status" "git log" "git diff" "git show" "git blame" "git branch" "git remote" "git rev-parse"
+    "git ls-files" "git grep" "git config --get" "git describe" "git tag" "git stash list" "git fetch"
+    "gh pr view" "gh pr list" "gh pr diff" "gh pr checks" "gh issue view" "gh issue list" "gh repo view"
+    "gh run list" "gh run view" "gh api"
+    "nix eval" "nix build" "nix flake show" "nix flake metadata" "nix path-info" "nix why-depends"
+    "nix search" "nix log" "nix derivation show" "nix-store -q" "nixos-option" "nixos-rebuild build"
+    "nixos-rebuild dry-build"
+    "curl" "wget" "dig" "host" "ping"
+  ]
+  ++ map (deny "shell") escalation;
+
+  plannerRules = [
     (allow "edit" "*")
     (ask "edit" "/*")
-  ];
+    (allow "edit" "/tmp/*")
+    (allow "edit" "${home}/.opencode/plan/*")
+  ]
+  ++ plannerShell;
 in
 {
-  # Built-in agents (build, plan, ...) and the base for the M2 ones.
-  global = [
-    (ask "shell" "*")
-    (ask "edit" "/*") # outside the project
-    (ask "shell" "opencode *")
-    (deny "shell" "opencode service *")
-  ]
-  ++ guards;
+  # Every agent, built-ins included. Denies only (see header).
+  global = guards;
 
   agents = {
     "M2.0 🛡️ Isolated" = agent {
-      description = "No filesystem access. Research-only mode: internet/research, thinking, using skills (not adding), opencode tools. All fs operations denied.";
-      final = [
-        (deny "read" "*")
-        (deny "edit" "*")
-        (deny "glob" "*")
-        (deny "grep" "*")
-        (deny "shell" "*")
-        (deny "external_directory" "*")
-        # a subagent runs with ITS agent's rules (built-in `general` edits + shells)
-        (deny "subagent" "*")
+      description = "No filesystem or shell: web research, thinking, skills, opencode tools. Anything touching files is denied.";
+      rules = map (a: deny a "*") [
+        "read"
+        "edit"
+        "glob"
+        "grep"
+        "shell"
+        "external_directory"
+        "subagent" # a subagent runs with ITS rules (`general` edits + shells)
       ];
     };
 
-    # Shell stays `ask` (from global): a pattern can't tell in-project shell apart.
     "M2.1 📝 Planner" = agent {
-      description = "Read-only/research mode. Full read, glob, grep. Edit/write WITHIN project dir only (must commit backup first — no non-temporary uncommitted files). Every shell command asks. Ask for any write outside project dir. Deny sudo.";
-      rules = projectEdits ++ [ (deny "shell" "sudo *") ];
+      description = "Read-only research/planning while Melody watches. Read/glob/grep anything; read-only shell commands (ls, grep, cat, git log/diff, gh view, nix eval/build, curl, journalctl, ...) run, every other command asks. Edits in the project and /tmp run, elsewhere ask. No sudo.";
+      rules = plannerRules;
     };
 
     "M2.2 🛠️ Builder" = agent {
-      description = "Project build mode. Full read/write/shell/git within active project dir. Gated: writes outside project dir, shell commands leaving permanent FS writes outside project dir (reading/probing like cat/tee is fine). Deny sudo. Behavioral: cargo/uv/package managers ok in-project; rustup/system-level tools not allowed. Always commit backup before edits.";
-      rules = projectEdits ++ [
-        (allow "shell" "*")
-        (deny "shell" "sudo *")
-        (deny "shell" "rustup *")
-        (deny "shell" "nix-env *")
-        (deny "shell" "nix profile *")
-        (ask "shell" "nixos-rebuild *")
-        (ask "shell" "opencode *")
-        (deny "shell" "opencode service *")
-      ];
+      description = "Default, for unattended work. Every edit and command runs without asking: nix (nix-env/profile/shell, nixos-rebuild build), package managers, git push, anything as the user. Denied: privilege escalation (sudo/pkexec/run0, system-level systemctl changes; --user is fine), rm -r of ~ or /, the opencode secrets.";
+      rules = builderRules;
     };
 
     "M2.3 🖥️ System Admin" = agent {
-      description = "System manager mode (dangerous). Full fs read/write (backup required before overwrite/delete). Permitted: nixos-rebuild (gated: switch/boot), nix, opencode (gated: service), shutdown/reboot (ask). Sudo → ask. Behavioral: always make a copy before overwriting/deleting anything.";
+      description = "System management. Builder plus privilege escalation on ask (sudo, pkexec, nixos-rebuild switch --sudo, system systemctl). Behavioral: copy anything before overwriting or deleting it.";
       rules = [
         (allow "edit" "*")
         (allow "shell" "*")
-        (ask "shell" "nixos-rebuild switch *")
-        (ask "shell" "nixos-rebuild boot *")
-        (ask "shell" "systemctl *")
-        (ask "shell" "shutdown *")
-        (ask "shell" "reboot *")
-        (ask "shell" "sudo *")
-        (ask "shell" "opencode service *")
-      ];
+      ]
+      ++ map (ask "shell") escalation
+      ++ userSystemctl;
     };
 
     "M2.5 ⚠️‼️ NO RESTRICTIONS" = agent {
-      description = "DANGEROUS UNRESTRICTED MODE — all permissions fully enabled. BEFORE running anything: prompt user with GUI 'are you sure?' (emoji ⚠️‼️ in agent name as warning). All operations allowed including sudo, opencode service, shutdown (only the always-on guards still ask: AGENTS.md, ~/.config/opencode, git push). Behavioral: confirm with Melody before any destructive operation.";
+      description = "DANGEROUS: everything allowed, sudo included. Only rm -r of ~ or / and the opencode secrets stay denied. Behavioral: confirm with Melody before anything destructive.";
       rules = [
         (allow "edit" "*")
         (allow "shell" "*")
       ];
     };
+
+    # Built-ins, pinned so an accidental switch (or the UI's fallback) is harmless.
+    build = {
+      hidden = true;
+      permissions = builderRules ++ guards;
+    };
+    plan = {
+      hidden = true;
+      # plan keeps its own edit lock (only ~/.opencode/plan); this adds the shell rules
+      permissions = plannerShell ++ guards;
+    };
+    # The subagent Builder spawns for parallel work: Builder's rules, not the base.
+    general.permissions = builderRules ++ guards;
   };
 }

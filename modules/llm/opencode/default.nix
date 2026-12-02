@@ -48,8 +48,23 @@ let
   # Workaround 2: upstream doesn't ship the config JSON schema, which
   # home-manager's programs.opencode.validateFiles.config needs as
   # passthru.jsonschema.config. Generated the same way nixpkgs does.
+  #
+  # Workaround 4: OpenCode v2.4.3 gates every binary
+  # part reaching the model (MCP tool results, MCP resources, read) through
+  # MEDIA_MIMES = images + PDF only; anything else — including audio — is
+  # replaced by a "[Binary resource ... saved to ...]" text stub before the
+  # request, even though the openai-compatible serializer handles input_audio
+  # for all audio/* since v2.4.3 (packages/ai/src/protocols/openai-chat.ts).
+  # This defeats any audio-input model wired through the listen MCP server
+  # (opencode-llama src/mcp-listen.ts). Adding the audio mimes the listen
+  # server emits (wav passthrough/transcode, mpeg/mp3 passthrough).
   opencode = (opencodePkgs.opencode.override { inherit node_modules; }).overrideAttrs (
     finalAttrs: old: {
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace packages/core/src/tool/read-filesystem.ts \
+          --replace-fail '"application/pdf"])' \
+            '"application/pdf", "audio/wav", "audio/mpeg", "audio/mp3"])'
+      '';
       postBuild = (old.postBuild or "") + ''
         bun --bun ../schema/script/config-schema.ts config.json
       '';

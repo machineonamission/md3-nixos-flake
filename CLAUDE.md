@@ -276,11 +276,30 @@ which is why CLAUDE.md / README.md were removed from it. OPENCODE_DISABLE_CLAUDE
 (hm-module.nix) turns off the CLAUDE.md-where-no-AGENTS.md fallback. Source:
 packages/core/src/config/plugin/instruction.ts and tool/plugin/read.ts in the opencode input.
 
-Permissions (opencode/permissions.nix, header has the v2 rules): a config DENY is final, a
-config ASK is settled by OpenCode's saved "Allow always" approvals (DB table `permission`,
-per project, for every agent; a saved `rm *` also covers guarded paths). Only denies are
-hard guarantees. Tool preference (native tools / Code Mode `execute` over shell) is
-guidance in ~/.config/opencode/AGENTS.md, not rules.
+Permissions (opencode/permissions.nix, header has the v2 rules + rationale, 2026-12-01):
+trust by default for unattended runs; NixOS (immutable without root, rollbackable) is the
+safety net, not shell patterns. Hard blocks only: privilege escalation in Builder and below
+(Howdy face unlock answers sudo AND polkit, so sudo/pkexec/run0/system systemctl could pass
+silently with Melody at the desk; ask in System Admin, allowed in NO RESTRICTIONS), `rm -r`
+of ~ or / itself, and the opencode secrets. No edit locks, no tool-preference rules, git
+push allowed. Planner = read-only command list runs, the rest asks. Built-in `build`/`plan`/
+`general` are pinned to Builder/Planner/Builder rules and build/plan hidden: the UI
+sometimes falls back to `build` (session_message type `agent-switched`), which used to ask
+for every command. `global` holds denies only (it's also appended to the tool-less
+title/summary agents). A turn's agent is fixed at its start; a switch applies from the next
+message. A config ASK is settled by saved "Allow always" approvals (DB table `permission`,
+per project, every agent); a DENY is final. Tool preference (native tools / Code Mode
+`execute` over shell) is guidance in ~/.config/opencode/AGENTS.md, not rules.
+
+Remote access: opencode.melhome.me (-> 192.168.0.3:4096) and llama-swap.melhome.me
+(-> :9930) are Nginx Proxy Manager hosts on the server (quadlet/net/nginx-reverse-proxy,
+config in /srv/volumes/net/nginx/data, logs proxy-host-25/28_*.log; times UTC). 502s are
+the upstream restarting (every deploy restarts the opencode user unit). 504s come from
+NPM's global proxy_read_timeout 90s: OpenCode's long-polled `experimental.browser/attach`
+RPC and llama-swap's /logs/stream + /api/events SSE (no heartbeat) and any request whose
+first token takes >90 s. Fix: per-host Advanced config in NPM's UI (it regenerates the .conf
+files from its DB, don't hand-edit them): `proxy_read_timeout 1h; proxy_send_timeout 1h;
+proxy_buffering off; proxy_request_buffering off; client_max_body_size 0;`
 
 ## Verifying refactors
 
