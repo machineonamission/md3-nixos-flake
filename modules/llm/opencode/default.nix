@@ -49,21 +49,61 @@ let
   # home-manager's programs.opencode.validateFiles.config needs as
   # passthru.jsonschema.config. Generated the same way nixpkgs does.
   #
-  # Workaround 4: OpenCode v2.4.3 gates every binary
-  # part reaching the model (MCP tool results, MCP resources, read) through
-  # MEDIA_MIMES = images + PDF only; anything else — including audio — is
-  # replaced by a "[Binary resource ... saved to ...]" text stub before the
-  # request, even though the openai-compatible serializer handles input_audio
-  # for all audio/* since v2.4.3 (packages/ai/src/protocols/openai-chat.ts).
-  # This defeats any audio-input model wired through the listen MCP server
-  # (opencode-llama src/mcp-listen.ts). Adding the audio mimes the listen
-  # server emits (wav passthrough/transcode, mpeg/mp3 passthrough).
+  # Workaround 4 + 5: two more OpenCode gates found e2e-testing audio input
+  # (listen MCP server + gemma-4-12b-audio, 2026-12-02). Both must be patched
+  # for audio to reach the model; upstream `dev` still has both:
+  #
+  # 4. MEDIA_MIMES (packages/core/src/tool/read-filesystem.ts, used by the MCP
+  #    tool-result conversion) = images + PDF only; any other binary part —
+  #    including audio — becomes a "[Binary resource ... saved to ...]" text
+  #    stub before the request. Add the audio mimes the listen server emits.
+  #
+  # 5. OpenAI Chat protocol (packages/ai/src/protocols/openai-chat.ts) lowers
+  #    media parts to image_url/video_url/file(pdf) and hard-rejects
+  #    everything else ("OpenAI Chat does not support media type audio/wav")
+  #    — the only protocol in the tree that lowers audio to input_audio is
+  #    System One (packages/ai/src/protocols/system-one.ts), and llama.cpp's
+  #    chat-completions endpoint accepts input_audio just fine. Teach the OpenAI
+  #    Chat protocol the part shape (data = raw base64, format = mime subtype;
+  #    llama.cpp sniffs the bytes and ignores format anyway).
+  #
+  # The third gate is per-model capabilities.input, which OpenCode enforces at
+  # request assembly — no patch needed, the opencode-llama plugin sets it from
+  # Nix (llama-plugin.nix `audio = true` from the audioModel preset).
   opencode = (opencodePkgs.opencode.override { inherit node_modules; }).overrideAttrs (
     finalAttrs: old: {
       postPatch = (old.postPatch or "") + ''
-        substituteInPlace packages/core/src/tool/read-filesystem.ts \
-          --replace-fail '"application/pdf"])' \
-            '"application/pdf", "audio/wav", "audio/mpeg", "audio/mp3"])'
+                substituteInPlace packages/core/src/tool/read-filesystem.ts \
+                  --replace-fail '"application/pdf"])' \
+                    '"application/pdf", "audio/wav", "audio/mpeg", "audio/mp3"])'
+
+                substituteInPlace packages/ai/src/protocols/openai-chat.ts \
+                  --replace-fail '    file: Schema.Struct({ filename: Schema.String, file_data: Schema.String }),
+          }),
+        ])
+        type OpenAIChatUserContent' '    file: Schema.Struct({ filename: Schema.String, file_data: Schema.String }),
+          }),
+          Schema.Struct({
+            type: Schema.Literal("input_audio"),
+            input_audio: Schema.Struct({ data: Schema.String, format: Schema.String }),
+          }),
+        ])
+        type OpenAIChatUserContent'
+
+                substituteInPlace packages/ai/src/protocols/openai-chat.ts \
+                  --replace-fail 'const lowerMedia = Effect.fnUntraced' 'const AUDIO_FORMAT: Record<string, string> = { "x-wav": "wav", wave: "wav", "vnd.wave": "wav", "x-m4a": "m4a", "x-aiff": "aiff", "x-flac": "flac" }
+        const lowerMedia = Effect.fnUntraced'
+
+                substituteInPlace packages/ai/src/protocols/openai-chat.ts \
+                  --replace-fail '  if (part.media.kind !== "image" && part.media.kind !== "video")' '  if (part.media.kind === "audio") {
+            const inline = yield* ProviderShared.requireInlineMedia("OpenAI Chat", part.media)
+            const subtype = inline.mime.slice(6).toLowerCase()
+            return {
+              type: "input_audio" as const,
+              input_audio: { data: inline.base64, format: AUDIO_FORMAT[subtype] ?? subtype },
+            }
+          }
+          if (part.media.kind !== "image" && part.media.kind !== "video")'
       '';
       postBuild = (old.postBuild or "") + ''
         bun --bun ../schema/script/config-schema.ts config.json
