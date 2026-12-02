@@ -88,6 +88,11 @@ in
           secrets
           llamaPlugin
           ;
+        # runtime for the `listen` audio MCP server; never forced on the
+        # tablet, where llamaPlugin is null and settings.nix omits the server
+        # (lazy: bun/ffmpeg are only referenced inside the optionalAttrs).
+        bun = pkgs.bun;
+        ffmpeg = pkgs.ffmpeg;
         flavor = cfg.host;
         inherit (cfg.package) version;
       };

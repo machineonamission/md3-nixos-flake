@@ -123,11 +123,11 @@
     "opencode-llama": {
       "flake": false,
       "locked": {
-        "lastModified": 1795987456,
-        "narHash": "sha256-nNvdpaTkLiyk2UOsVSEUsOidUibsNizAnIu/Mzmxp80=",
+        "lastModified": 1796170086,
+        "narHash": "sha256-Tmxlq69TUrKjR6ntsDJMHjCMC/FpmVgE1LX6hp1d0QM=",
         "ref": "main",
-        "rev": "92ebc3f0c0bad7f7c74e4304e45d9e22f84c811f",
-        "revCount": 4,
+        "rev": "0ab8d43a1e89ed368bd98b0c7b135d63aeec05be",
+        "revCount": 5,
         "type": "git",
         "url": "file:///home/melody/Projects/opencode-llama"
       },
