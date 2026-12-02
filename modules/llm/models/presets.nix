@@ -25,7 +25,10 @@ let
   #   fitt          — per-model override of the --fit headroom (MiB), default
   #                   null = use the mode's `meldesktop.llm.fitTarget`
   #                   (modes/specialisations.nix: normal 1536, saver 512,
-  #                   headless 128). --fit already measures free VRAM at load
+  #                   headless 128; audioModel defaults to 2048 instead —
+  #                   --fit ignores mmproj CUDA buffers and the cublas
+  #                   workspaces the audio encoder allocates on its first
+  #                   forward pass). --fit already measures free VRAM at load
   #                   time; the headroom only guards against something else
   #                   (KWin, an Electron GPU process) growing mid-generation =
   #                   CUDA OOM. Too thin does bite: 2026-11-27 Tiel-Coder-35B-A3B
@@ -340,7 +343,12 @@ let
       reasoningBudget ? 8192,
       ctx ? 65536,
       fitCtx ? null,
-      fitt ? null,
+      # --fit budgets model + KV + compute only; it never counts the mmproj
+      # CUDA buffers or the cublas workspaces the audio encoder allocates on
+      # its first forward pass — thin headroom OOM-aborts there (2026-12-02:
+      # gemma-4-12b-audio at 128 MiB, qwen3-omni-30b with the mode default).
+      # Audio models therefore default to 2 GiB headroom; override per model.
+      fitt ? 2048,
       kvq ? "q8_0",
       maxOutput ? 16384,
       sampling ? "--temp 0.7 --top-k 20 --top-p 0.8 --min-p 0.0",
