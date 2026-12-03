@@ -39,11 +39,11 @@
     "llama-cpp-ruby": {
       "flake": false,
       "locked": {
-        "lastModified": 1796176889,
-        "narHash": "sha256-zuwEbehJdmg1D5cmpdX76FzicMIuWan2+8l/YlH6t9Q=",
+        "lastModified": 1796267765,
+        "narHash": "sha256-peYYHDH4qZ4gtvxIRq2E54MDBG56kZSQBe3vgnj/3X8=",
         "ref": "nix-compat",
-        "rev": "69526ab70767ccd9b2d0a4152632d418c975e242",
-        "revCount": 12190,
+        "rev": "c9dfcee62f2bc45582a258f765b92c8d7b40a4de",
+        "revCount": 12192,
         "type": "git",
         "url": "file:///home/melody/Projects/ruby-llamacppfork"
       },
