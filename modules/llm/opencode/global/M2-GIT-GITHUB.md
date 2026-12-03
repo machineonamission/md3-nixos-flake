@@ -13,18 +13,20 @@ config), never from whose credentials pushed.
 | Who | `user.name` | `user.email` |
 |---|---|---|
 | Melody | `Melody` | `machineonamission@gmail.com` (system default) |
-| M² | `M²` | `machineonamission+machinesquared@gmail.com` (verified Gmail alias) |
+| M² | `M²` | `364576921+m-machine-squared[bot]@users.noreply.github.com` (the app's bot account — GitHub links these commits to it, app avatar) |
 | Claude | `Claude` | `noreply@anthropic.com`, plus `Co-Authored-By: Claude <noreply@anthropic.com>` trailer (Claude Code's default — never rebrand it as M²) |
 
 - M² sets its identity as **local** config in every repo it works in (never
   global, so Melody's default is never clobbered):
   ```
   git config user.name "M²"
-  git config user.email "machineonamission+machinesquared@gmail.com"
+  git config user.email "364576921+m-machine-squared[bot]@users.noreply.github.com"
   ```
-- Do NOT use `machineonamission.me` emails (they triggered the anonymous-account
-  suspension). Never commit under Melody's identity; never let Claude commit
-  under M²'s.
+- NEVER use `machineonamission+machinesquared@gmail.com` as an author — that
+  alias is still attached to the permanently-banned ghost user
+  `m2-machine-squared`, so GitHub attributes such commits to the ban. Also no
+  `machineonamission.me` emails. Never commit under Melody's identity; never
+  let Claude commit under M²'s.
 - `user.useConfigOnly = true` is set — a commit with no explicit identity fails
   loudly instead of guessing.
 
