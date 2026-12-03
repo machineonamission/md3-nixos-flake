@@ -37,11 +37,13 @@ modules/                one concern per file; the file name says what's in it.
   desktop/              (mkIf desktop) plasma.nix (SDDM + aurora theme in sddm/,
                         Plasma, Xorg, kwallet), flatpak.nix, remote-desktop.nix (xrdp)
   programs/             cli-tools.nix (systemPackages), git.nix (system git identity),
-                        apps.nix (firefox, steam, kdeconnect, onedrive)
+                        apps.nix (firefox, steam, kdeconnect, onedrive),
+                        affinity.nix (Affinity by Canva via wine-apps)
                         claude-desktop/ (desktop; official .deb repackaged, vendored
                         from poeck/claude-desktop-nix-flake; bump with its update.sh)
   compat/               non-Nix software: portable.nix (nix-ld + run-portable),
-                        appimage.nix, usr-share-mounts.nix (bindfs for flatpak)
+                        appimage.nix, usr-share-mounts.nix (bindfs for flatpak),
+                        wine-apps/ (Windows apps under Wine, see below)
   llm/
     models/             THE model list (plain data, not a module), shared by
                         llama-swap/ and opencode/: models.nix (models keyed by device
@@ -300,6 +302,30 @@ RPC and llama-swap's /logs/stream + /api/events SSE (no heartbeat) and any reque
 first token takes >90 s. Fix: per-host Advanced config in NPM's UI (it regenerates the .conf
 files from its DB, don't hand-edit them): `proxy_read_timeout 1h; proxy_send_timeout 1h;
 proxy_buffering off; proxy_request_buffering off; client_max_body_size 0;`
+
+## Windows apps (wine-apps)
+
+`meldesktop.wineApps.<name>` (modules/compat/wine-apps) turns a recipe into a `<name>`
+launcher + desktop entry + MIME globs (+ daily `wine-apps-<name>-update` user timer when
+`msix.url` is set). Nix owns the recipe (Wine build, winetricks verbs, setup hook, DLL
+overrides, env, `msix.postInstall` overlay files); the prefix is mutable at
+~/.local/share/wine-apps/<name> and converges to the recipe on launch: hashes of
+(verbs + setup) and (postInstall + preserve) are stamped in <prefix>/.wine-apps, so
+changing either re-runs just that part. MSIX apps install from App/ of the package
+(names percent-decoded; `preserve` paths carried across updates); the update fetch is
+ETag-conditional, and an update never swaps files under a running app (flock; it installs
+on next launch instead). `<name> --help` lists the commands (update FILE, setup, info,
+wine/winecfg/winetricks, kill, reset). Wine = nixpkgs `wineWow64Packages.stable`
+(cache.nixos.org); never point a prefix at an older Wine. ntsync: module loaded +
+/dev/ntsync 0644 here, wineserver 11 uses it automatically. Last run's output:
+~/.local/state/wine-apps/<name>/last-run.log.
+
+Affinity (programs/affinity.nix; the header has the why of each piece): the official
+https://downloads.affinity.studio/Affinity%20x64.msix (always the latest, no auth),
+AffinityPluginLoader + WineFix v0.3.0 (launch AffinityHook.exe; it joins argv with spaces,
+hence `quoteArgs`), DXVK d3d9.dll (nixpkgs dxvk.bin) + vkd3d-proton PE dlls (release
+tarball; nixpkgs' is the native build) next to Affinity.exe. To bump APL/vkd3d: change
+url+hash; the next launch re-applies postInstall in place.
 
 ## Verifying refactors
 
