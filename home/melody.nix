@@ -188,7 +188,10 @@
   };
   programs.gh = {
     enable = true;
-    gitCredentialHelper.enable = true;
+    # gitCredentialHelper would own credential."https://github.com".helper;
+    # home/m2-git-app.nix replaces it with the M2-app-first chain and calls
+    # `gh auth git-credential` itself as the fallback.
+    gitCredentialHelper.enable = false;
   };
 
   # SSH config (raw file — avoids conflict with NixOS programs.ssh module)
