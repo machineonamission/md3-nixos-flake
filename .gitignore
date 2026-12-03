@@ -2,3 +2,4 @@
 result
 .backups
 downloads/
+*.pem

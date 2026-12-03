@@ -83,6 +83,7 @@
               sharedModules = [ nixos-flatpak.homeManagerModules.nix-flatpak ];
               users.melody.imports = [
                 ./home/melody.nix
+                ./home/m2-git-app.nix
                 ./home/spotify.nix
               ];
             };
