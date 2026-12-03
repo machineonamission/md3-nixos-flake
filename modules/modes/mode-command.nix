@@ -5,16 +5,16 @@
     (pkgs.writeShellScriptBin "mode" ''
       set -euo pipefail
       sys=/nix/var/nix/profiles/system
-      current() { basename "$(readlink -f /run/current-system)" | grep -oE -- '-(saver|headless)-' | tr -d - || echo normal; }
+      current() { basename "$(readlink -f /run/current-system)" | grep -oE -- '-(saver|igpu|headless)-' | tr -d - || echo normal; }
       path() { if [ "$1" = normal ]; then echo "$sys"; else echo "$sys/specialisation/$1"; fi; }
       case "''${1:-}" in
         "") echo "current: $(current)"; exit 0 ;;
-        normal|saver|headless) target=$1; how=test ;;
-        boot|once) target=''${2:?usage: mode $1 normal|saver|headless}; how=$1 ;;
+        normal|saver|igpu|headless) target=$1; how=test ;;
+        boot|once) target=''${2:?usage: mode $1 normal|saver|igpu|headless}; how=$1 ;;
         *) cat <<'USAGE'
       usage:
         mode                       show the running mode
-        mode normal|saver|headless switch live now (not kept across reboot)
+        mode normal|saver|igpu|headless switch live now (not kept across reboot)
         mode once <mode>           boot into <mode> on the NEXT boot only
         mode boot <mode>           make <mode> the default boot entry
       USAGE

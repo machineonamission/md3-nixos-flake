@@ -1,12 +1,13 @@
 # Every module is imported in every boot mode; mode-specific ones gate
 # themselves on config.meldesktop.mode / .desktop / .llm (modes/specialisations.nix).
-# "(desktop)" = normal + saver only, "(headless)" = headless only.
+# "(desktop)" = normal + saver + igpu only, "(headless)" = headless only.
 {
   imports = [
-    # boot modes: normal / saver / headless
+    # boot modes: normal / saver / igpu / headless
     ./modes/specialisations.nix # meldesktop.mode option + the specialisations
     ./modes/mode-command.nix # the `mode` show/switch command
     ./modes/saver.nix # (saver) whole session off the dGPU, KWin exempt
+    ./modes/igpu.nix # (igpu) whole desktop incl. KWin on the iGPU, nvidia_drm off
     ./modes/headless.nix # (headless) TTY autologin, NVIDIA for CUDA without Xorg
 
     # core OS
