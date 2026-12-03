@@ -401,6 +401,29 @@
       mtp.file = "mtp-KAT-Coder-V2.5-Dev-Q4_0.gguf";
     };
 
+    # ---- Medical (Gemma 4 architecture) --------------------------------------
+    # MedGemma 2 26B-A4B: gemma4 MoE (26B total, 4B active), multimodal
+    # (text + medical images: X-ray, pathology, derm, histology). UD-Q4_K_XL
+    # (17 GB) exceeds the card, but --fit spills the expert stack to system
+    # RAM and the 4B active path stays on CUDA, like the other MoE coders.
+    # imatrix quant. Vision tower comes via --mmproj-auto (mmproj-F16, 1.2 GB,
+    # CPU: ANV Vulkan garbles clip_encode). No MTP head in the repo.
+    # Google's repo is license-gated but unsloth's GGUF is public.
+    # Gemma sampling: temp 1.0 (the APEX default 0.6 is too greedy here).
+    "medgemma-2-26B-A4B-it" = model {
+      name = "MedGemma 2 26B A4B (UD-Q4_K_XL)";
+      tags = [
+        "gemma"
+        "medical"
+        "moe"
+      ];
+      hf = "unsloth/medgemma-2-26B-A4B-it-GGUF";
+      hfFile = "medgemma-2-26B-A4B-it-UD-Q4_K_XL.gguf";
+      quant = "UD-Q4_K_XL";
+      image = true;
+      extra = [ "--temp 1.0 --top-k 64 --top-p 0.95 --min-p 0.0" ];
+    };
+
     # ---- Native audio input (presets.nix audioModel) -------------------------
     # Audio understanding beyond ASR (sound, music, tone, spoken instructions),
     # text out. Send audio as an OpenAI `input_audio` content part (base64 wav/mp3)
