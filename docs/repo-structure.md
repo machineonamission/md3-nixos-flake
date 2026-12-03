@@ -26,6 +26,9 @@ NIXOS/
 │   │                            (rustup/bun/uv/dotnet), browsers ×3, Wine, creative,
 │   │                            KDE apps, nix tooling (nixd/nil/statix) + git identity
 │   │                            reuse from modules, bash, gh, ssh config
+│   ├── m2-git-app.nix           M2 GitHub App auth: git-credential-m2app helper,
+│   │   └── m2-git-app/          m2gh, github.com helper chain (app first, gh
+│   │                            fallback). Key stays at ~/.config/m2-git (0600)
 │   └── spotify.nix              Spotify flatpak (pkgs.spotify removed in 26.11)
 │
 └── modules/
