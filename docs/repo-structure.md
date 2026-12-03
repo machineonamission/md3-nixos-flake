@@ -86,6 +86,8 @@ NIXOS/
     │   ├── cli-tools.nix            jq/ripgrep/fd/nixfmt/gpg/android-tools/archivers…
     │   ├── git.nix                /etc/gitconfig (Melody) + /etc/git-m2.conf (M²)
     │   ├── apps.nix               firefox, steam, kdeconnect, onedrive
+    │   ├── affinity.nix           (desktop) Affinity by Canva as a wine-apps app:
+    │   │                          official MSIX, APL+WineFix, DXVK d3d9, vkd3d-proton
     │   └── claude-desktop/        official .deb repackaged (vendored from poeck's
     │       ├── default.nix            flake; mkIf desktop; perl-patches app.asar
     │       ├── package.nix            for OVMF/virtiofsd paths)
@@ -95,7 +97,11 @@ NIXOS/
     │   ├── portable.nix           defines programs.portableApps: ~90-lib nix-ld set
     │   │                          (+ NVML from the live driver) + `run-portable` wrapper
     │   ├── appimage.nix           binfmt, appimage-run, bubblewrap, gdbus
-    │   └── usr-share-mounts.nix   bindfs ro mounts /usr/share/{fonts,icons,themes}
+    │   ├── usr-share-mounts.nix   bindfs ro mounts /usr/share/{fonts,icons,themes}
+    │   └── wine-apps/             meldesktop.wineApps.<name>: launcher per Windows app
+    │       ├── default.nix            (mutable prefix, winetricks, setup hook, MSIX
+    │       │                          install + daily update timer, desktop/MIME), ntsync
+    │       └── launcher.sh            the runtime logic (shellchecked at build)
     │
     ├── docs/                    llama-server --help, llama-swap example YAML,
     │                            storage-migration runbook

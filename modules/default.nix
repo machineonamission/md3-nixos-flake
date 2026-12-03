@@ -43,11 +43,13 @@
     ./programs/git.nix # system git identity
     ./programs/apps.nix # firefox, steam, kdeconnect, onedrive
     ./programs/claude-desktop # (desktop) official Claude Desktop .deb, repackaged
+    ./programs/affinity.nix # (desktop) Affinity by Canva under Wine (a wine-apps app)
 
     # running non-Nix software
     ./compat/portable.nix # nix-ld library set + run-portable wrapper
     ./compat/appimage.nix # appimage binfmt, appimage-run, bubblewrap
     ./compat/usr-share-mounts.nix # /usr/share/{fonts,icons,themes} for flatpak
+    ./compat/wine-apps # Windows apps: one mutable Wine prefix each, launcher, MSIX updates, ntsync
 
     # local LLMs (models/ is plain data, not a module)
     ./llm/llama-swap # (saver + headless) llama-swap serving llm/models
