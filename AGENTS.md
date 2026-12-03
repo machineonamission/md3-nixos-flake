@@ -21,9 +21,11 @@ This repo is PUBLIC: never commit secrets.
 
 ## Boot modes
 
-Three boot entries, built as specialisations in `modules/modes/specialisations.nix`:
+Four boot entries, built as specialisations in `modules/modes/specialisations.nix`:
 `normal` (default, full desktop), `saver` (desktop on the iGPU to free VRAM),
-`headless` (TTY only, llama-swap + `opencode serve` at boot).
+`igpu` (whole desktop incl. KWin on the iGPU, monitors on the motherboard
+outputs, dGPU display engine off — pure compute), `headless` (TTY only,
+llama-swap + `opencode serve` at boot).
 Modules branch on `config.meldesktop.mode` with `lib.mkIf`, never in `imports`.
 `config.meldesktop.desktop` means "not headless".
 

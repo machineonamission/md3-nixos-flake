@@ -1,7 +1,8 @@
 # Saver mode: the whole desktop session renders off the NVIDIA dGPU (so its
 # VRAM stays free for llama-swap), except KWin. llama-swap itself is gated on
 # meldesktop.llm in llm/llama-swap. What "off the dGPU" means per app type:
-# meldesktop.igpuEnv in hardware/igpu.nix.
+# meldesktop.igpuEnv in hardware/igpu.nix. (For the full iGPU split, with the
+# monitors and KWin on the iGPU too, see modes/igpu.nix.)
 { config, lib, ... }:
 let
   inherit (config.meldesktop) igpuEnv;

@@ -1,12 +1,16 @@
 # Boot modes: the meldesktop.mode option and the specialisations that set it.
 #
-# ONE system, three systemd-boot entries (NixOS specialisations):
+# ONE system, four systemd-boot entries (NixOS specialisations):
 #   normal   (default entry) — full desktop, everything on the dGPU. llama-swap
 #            runs here too now, but as a ghost: very wide --fit margins + short
 #            TTL so it never crowds the desktop or any other process.
 #   saver    "NixOS (saver)" — same desktop, but userspace renders on the iGPU
 #            (Vulkan + GL) so the dGPU's VRAM stays free for llama-swap. The
 #            dGPU still idles (~750 MiB) and spikes, so a moderate fit target.
+#   igpu     "NixOS (igpu)" — the whole desktop (KWin too) runs on the iGPU,
+#            monitors on the motherboard outputs, nvidia_drm never loads: the
+#            dGPU is pure compute, near-zero idle VRAM like headless. For
+#            running LLMs; hot-swap partner of normal (reboot between them).
 #   headless "NixOS (headless)" — raw TTY only; llama-swap, opencode serve,
 #            openrgb etc. start at boot. Meant for: ssh in, switch, use remotely.
 #            No desktop competes for VRAM, so the fit target is kept near-zero.
@@ -18,8 +22,8 @@
 #
 #   sudo nixos-rebuild switch --flake .   # install: all 3 entries, activates normal
 #   mode                                  # which mode am I in?  (mode-command.nix)
-#   mode saver | mode headless | mode normal   # live switch
-#   mode once headless / mode boot headless    # next boot only / default boot
+#   mode saver | mode igpu | mode headless | mode normal   # live switch
+#   mode once headless / mode boot headless               # next boot only / default boot
 #
 #   The per-mode --fit headroom (MiB) and, for normal mode only, the idle TTL
 #   (seconds) are `meldesktop.llm.fitTarget` / `.ttl`. See llm/llama-swap/.
@@ -37,6 +41,7 @@ in
       type = lib.types.enum [
         "normal"
         "saver"
+        "igpu"
         "headless"
       ];
       default = "normal";
@@ -71,7 +76,7 @@ in
   };
 
   config = {
-    specialisation = lib.genAttrs [ "saver" "headless" ] (m: {
+    specialisation = lib.genAttrs [ "saver" "igpu" "headless" ] (m: {
       configuration.meldesktop.mode = m;
     });
 
@@ -80,6 +85,8 @@ in
     #              plus a 60 s TTL so loaded coders unload fast.
     #   saver    — desktop off the dGPU; it still idles ~750 MiB and spikes, so
     #              512 MiB of headroom.
+    #   igpu     — like headless for the dGPU: no display engine at all
+    #              (nvidia_drm blacklisted, see igpu.nix), only llama-swap.
     #   headless — nothing else uses the dGPU, so leave as little headroom as
     #              possible (128 MiB). The monitors' TTY is the firmware
     #              framebuffer (nvidia_drm isn't loaded, see headless.nix), so it
@@ -89,6 +96,7 @@ in
         {
           normal = 1536;
           saver = 512;
+          igpu = 128;
           headless = 128;
         }
         .${mode};

@@ -1,5 +1,5 @@
-# Desktop session (normal + saver modes): SDDM (aurora theme) + Plasma 6 +
-# Xorg, KWallet. Saver mode's iGPU session env: modes/saver.nix.
+# Desktop session (normal + saver + igpu modes): SDDM (aurora theme) + Plasma 6 +
+# Xorg, KWallet. Saver/igpu mode's iGPU session env: modes/saver.nix, modes/igpu.nix.
 {
   config,
   lib,

@@ -1,6 +1,7 @@
 # Intel iGPU: media decode, its Vulkan ICD, and keeping apps off the NVIDIA
-# dGPU: meldesktop.igpuEnv (used by modes/saver.nix for the whole session and
-# by `run-on-igpu` for one app) and meldesktop.intelIcd (llama-swap's Vulkan device).
+# dGPU: meldesktop.igpuEnv (used by modes/saver.nix and modes/igpu.nix for the
+# whole session and by `run-on-igpu` for one app) and meldesktop.intelIcd
+# (llama-swap's Vulkan device).
 {
   config,
   lib,
