@@ -1,8 +1,9 @@
 # llama-swap — local LLM serving + model swapping (all modes).
 #
 # Every mode runs it; how politely is per mode (modes/specialisations.nix):
-# meldesktop.llm.fitTarget is the --fit headroom, meldesktop.llm.ttl (normal
-# only) forces a short idle-unload on every model so it stays a ghost.
+# meldesktop.llm.fitTarget is the --fit headroom, meldesktop.llm.ttl becomes
+# llama-swap's `globalTTL` — the idle-unload timer for every model that does
+# not pin its own `ttl` (title, voice do; models/ specs can too).
 #
 # The models and profiles themselves live in modules/llm/models (shared with the
 # OpenCode config); this module only turns them into llama-swap settings:
@@ -55,11 +56,13 @@ let
   vramMiB = 16000;
   routing =
     s:
-    if lib.elem s.kind [
-      "coder"
-      "tiered"
-      "audio"
-    ] then
+    if
+      lib.elem s.kind [
+        "coder"
+        "tiered"
+        "audio"
+      ]
+    then
       {
         capacities.vram = vramMiB;
         evict_cost = 100; # never worth unloading for voice (the selector skips it anyway)
@@ -89,12 +92,7 @@ in
     inherit (catalog) port;
     listenAddress = "0.0.0.0"; # reachable from other devices on the LAN
     settings = {
-      models = lib.mapAttrs (
-        id: s:
-        llama.entry (s // { inherit id; })
-        // routing s
-        // lib.optionalAttrs (config.meldesktop.llm.ttl != null) { inherit (config.meldesktop.llm) ttl; }
-      ) catalog.models;
+      models = lib.mapAttrs (id: s: llama.entry (s // { inherit id; }) // routing s) catalog.models;
       selectors = lib.mapAttrs (
         _: p:
         {
@@ -108,6 +106,11 @@ in
         // lib.optionalAttrs (p ? settings) { inherit (p) settings; }
       ) catalog.profiles;
       healthCheckTimeout = 500; # seconds; big models load slowly
+
+      # Per-mode idle unload (modes/specialisations.nix): every model without its
+      # own `ttl` unloads this long after its last request. Loads are sub-10 s,
+      # so an unloaded model is a bad-trade-away ghost, not a lost afternoon.
+      globalTTL = config.meldesktop.llm.ttl;
 
       # Logs are watched live: llama-swap's own decisions at debug, and every
       # stream except per-request HTTP access lines also goes to stdout (= the

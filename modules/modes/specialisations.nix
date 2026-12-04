@@ -25,8 +25,11 @@
 #   mode saver | mode igpu | mode headless | mode normal   # live switch
 #   mode once headless / mode boot headless               # next boot only / default boot
 #
-#   The per-mode --fit headroom (MiB) and, for normal mode only, the idle TTL
-#   (seconds) are `meldesktop.llm.fitTarget` / `.ttl`. See llm/llama-swap/.
+#   The per-mode --fit headroom (MiB) and the idle TTL (seconds) are
+#   `meldesktop.llm.fitTarget` / `.ttl` — the TTL becomes llama-swap's `globalTTL`,
+#   so idle models unload this long after their LAST request. Models that must
+#   behave differently (title, voice) pin their own `ttl` in models/presets.
+#   See llm/llama-swap/.
 {
   config,
   lib,
@@ -64,13 +67,14 @@ in
         type = lib.types.ints.unsigned;
         description = "--fit headroom (MiB) for every llama-swap coder in this mode.";
       };
-      # Idle-unload TTL (seconds) forced onto EVERY llama-swap model in this mode.
-      # null = keep each model's own ttl (saver/headless, where the models are the
-      # point); normal mode sets a short one so nothing sits in memory.
+      # llama-swap `globalTTL` (seconds): a model with no ttl of its own unloads
+      # this long after its last request. Loading from disk is sub-10 s and
+      # prefill is fast, so keeping models warm is cheap — but never forever:
+      # even headless caps idle residency (models/ specs may override per model).
       ttl = lib.mkOption {
         readOnly = true;
-        type = lib.types.nullOr lib.types.ints.positive;
-        description = "Idle-unload TTL (seconds) for all llama-swap models in this mode, or null to keep each model's own.";
+        type = lib.types.ints.positive;
+        description = "llama-swap globalTTL (seconds) for this mode; per-model `ttl` specs still win.";
       };
     };
   };
@@ -80,17 +84,20 @@ in
       configuration.meldesktop.mode = m;
     });
 
-    # Per-mode --fit headroom and idle TTL.
+    # Per-mode --fit headroom and llama-swap globalTTL (idle seconds since the
+    # LAST request before a model unloads; models load from disk in <10 s, so
+    # short TTLs are nearly free).
     #   normal   — a ghost: 1.5 GiB of headroom so it never crowds the desktop,
-    #              plus a 60 s TTL so loaded coders unload fast.
+    #              plus a 2 min TTL so loaded coders unload fast.
     #   saver    — desktop off the dGPU; it still idles ~750 MiB and spikes, so
-    #              512 MiB of headroom.
+    #              512 MiB of headroom. Models stick around a work-break long.
     #   igpu     — like headless for the dGPU: no display engine at all
     #              (nvidia_drm blacklisted, see igpu.nix), only llama-swap.
     #   headless — nothing else uses the dGPU, so leave as little headroom as
     #              possible (128 MiB). The monitors' TTY is the firmware
     #              framebuffer (nvidia_drm isn't loaded, see headless.nix), so it
     #              costs the dGPU a few MiB of scanout at most, not a console.
+    #              Nothing else competes here, so models stay warm up to 90 min.
     meldesktop.llm = {
       fitTarget =
         {
@@ -100,7 +107,14 @@ in
           headless = 128;
         }
         .${mode};
-      ttl = if mode == "normal" then 60 else null;
+      ttl =
+        {
+          normal = 120;
+          saver = 600;
+          igpu = 3600;
+          headless = 5400;
+        }
+        .${mode};
     };
 
     # Store path / `readlink /run/current-system` says which mode is running.
