@@ -144,17 +144,12 @@ let
   # Untested on the box: the debugging session couldn't load it next to the live
   # coder (VRAM contention), so if it still misbehaves look at ctx first (the
   # vendor quickstart uses 65536, we default to the native 262144).
-  # Served on the ruriww fork's binary (ruby = true): these quants are the same
-  # Qwen4Exp architecture as Flash-Next, so the fork's QSA/DeltaNet/MoE
-  # optimizations in qwen4exp.cpp apply to them (env-gated knobs stay at the
-  # fork's defaults — those were tuned on the tiered GGUF, not on these). The
-  # tiered serve.sh runtime itself cannot: its -ot pattern and expert pins are
-  # tied to the trellis-tiered layout (fork SERVE.md).
+  # Served by the stock llama.cpp: the ruriww fork's qwen4exp.cpp optimizations
+  # would apply, but only the tiered serve.sh model runs the fork (2026-12-04).
   flashNext =
     args:
     model (
       {
-        ruby = true;
         effort = "none";
         efforts = [
           "low"

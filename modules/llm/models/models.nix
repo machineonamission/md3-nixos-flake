@@ -278,13 +278,13 @@
       };
     };
 
-    # ---- Qwen4-35B-A3B (qwen4exp hybrid, served on the ruby fork) -----------
+    # ---- Qwen4-35B-A3B (qwen4exp hybrid) -------------------------------------
     # Qwen4's first open model: 35B/3B-active MoE (256 experts, 8+1 active),
     # Gated DeltaNet + sparse attention hybrid, native 1M ctx, vision encoder,
     # a 20B-param n-gram embedding table (per_layer_token_embd) and a separate
-    # MTP draft file. Served with ruby = true: the ruriww fork's qwen4exp.cpp
-    # QSA/DeltaNet/MoE optimizations are architecture-gated and this is the
-    # same architecture Flash-Next was sliced from.
+    # MTP draft file. Stock llama.cpp (the ruriww fork serves only the tiered
+    # model now); the vendor targets b12973+, which the flake's master input
+    # has.
     # Split GGUF: shard 1 = 11.4 GiB backbone, shard 2 = the 10.7 GiB IQ4_NL
     # n-gram table. hfFile pins shard 1 (bare -hf would also hit the mmproj,
     # mtp and ngram/ files); llama.cpp b12973+ fetches the sibling shard by
@@ -298,15 +298,14 @@
     # temp 1.0 / top_p 0.95 / top_k 20 / min_p 0 (generation_config + card),
     # so extra re-sets them (later flags win) — running it at 0.6 measurably
     # degrades thinking quality. Penalties stay zeroed (code-token rule).
-    # MTP draft (1.2 GiB Q4_0) on CUDA0: the fork is CUDA-only, so the igpu
-    # (Vulkan) draft device the other 35B entries use is not available.
+    # MTP draft (1.2 GiB Q4_0) on CUDA0 with the main model, not the igpu: the
+    # draft is a qwen4exp graph and the Vulkan iGPU path is untested on it.
     "Qwen4-35B-A3B-VAL-APEX-NanoPlus-V3-GGUF" = model {
       name = "Qwen4 35B A3B (VAL-APEX NanoPlus V3)";
       tags = [
         "qwen4"
         "moe"
       ];
-      ruby = true;
       hf = "IsValorum/Qwen4-35B-A3B-VAL-APEX-NanoPlus-V3-GGUF";
       hfFile = "Qwen4-35B-A3B-VAL-APEX-NanoPlus-V3-00001-of-00002.gguf";
       quant = "VAL-APEX-I-NanoPlus-V3";
