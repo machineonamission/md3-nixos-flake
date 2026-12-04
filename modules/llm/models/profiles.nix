@@ -106,9 +106,10 @@
   };
 
   # Home Assistant voice ("hey jarvis"). HA sends model "voice" (with
-  # enable_thinking + reasoning_effort=low; both voice models run -rea off and
-  # ignore it). Rule: voice NEVER touches a coder; a loaded coder counts as busy
-  # (llama-swap can't tell busy from idle).
+  # enable_thinking + reasoning_effort=low; the two dedicated voice models run
+  # -rea off and ignore it — the tiered one does think, capped at 1000 tok/turn
+  # by serve.sh's MOE_EFFORT_BUDGETS low, which the warm path accepts).
+  # Rule: voice NEVER evicts a coder (no_evict) and never cold-starts one.
   #
   # `fit` (needs the capacity router, llama-swap/default.nix) asks the router what
   # each target would unload and picks the cheapest: lowest summed evict_cost,
@@ -122,9 +123,18 @@
   # so after a coder unloads, voice stays on the CPU until the CPU model's ttl
   # (presets.nix voiceModel, 600 s idle) unloads it. Its cold start re-prefills
   # HA's ~9k-token prompt: ~55-65 s for the first turn.
+  #
+  # Last target: the RUBY TIERED coder, WARM-ONLY. It claims the whole VRAM pool,
+  # so while any coder is loading/loaded it can never win (evicting = not allowed),
+  # and on cold ties the voice models come first by target order. But if it is
+  # already ready — an OpenCode session in flight — ready beats cold and voice
+  # rides the big model for free. Caveat: it runs -np 1, so a voice turn queues
+  # behind the in-flight generation; the CPU model only wins that race when the
+  # tiered one is still starting (evict cost ties, target order decides... only
+  # if the tiered one is not ready yet, which fit prefers last anyway).
   voice = {
     name = "Voice";
-    description = "HA voice: GPU voice model when no coder holds the RTX, else CPU model";
+    description = "HA voice: GPU voice model when no coder holds the RTX, else CPU model (warm tiered coder rides free)";
     ctx = 16384;
     effort = "low";
     strategy = "fit";
@@ -132,6 +142,7 @@
     targets = [
       "voice-gpu-gemma-4-12b"
       "voice-Qwen3.5-4B"
+      "Qwen3.8-Flash-Next-Tiered"
     ];
   };
 }
