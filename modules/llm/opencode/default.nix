@@ -42,7 +42,7 @@ let
   # On a tag bump the build fails with "hash mismatch ... got: sha256-..." —
   # paste that here (or set it back to upstream's if they fixed it).
   node_modules = opencodePkgs.opencode.node_modules.override {
-    hash = "sha256-IQmeXlaBODwO8oIGeQuQYiSRRKqVwo2P8UpRsYfFhAg";
+    hash = "sha256-9UT1bxXzWyavSQuQed8P7jBGd21qIPQYIA7fnn2K2jI=";
   };
 
   # Workaround 2: upstream doesn't ship the config JSON schema, which
