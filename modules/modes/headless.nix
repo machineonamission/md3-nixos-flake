@@ -1,5 +1,11 @@
-# Headless mode: monitors show a raw TTY (no desktop/ stack), and every
-# service starts at boot without anyone logging in. Workflow:
+# Headless mode: monitors show a raw TTY on the iGPU (no desktop/ stack),
+# and every service starts at boot without anyone logging in. The dGPU does
+# no display output at all — same as igpu, via modes/dgpu-no-display.nix:
+# nvidia_drm is blacklisted and the firmware framebuffer (whose connector is
+# the dGPU's GOP output) is unbound, so fbcon and the autologin getty land on
+# the iGPU's framebuffer. Like igpu, the monitor must be on the motherboard
+# outputs to see the TTY (POST still shows on whatever the BIOS picks).
+# Workflow:
 #   ssh melody@MelDesktop3
 #   mode headless   (= sudo /run/current-system/specialisation/headless/bin/switch-to-configuration test)
 #   ssh -L 4096:localhost:4096 melody@MelDesktop3   # then open http://localhost:4096
@@ -32,8 +38,9 @@ lib.mkIf (config.meldesktop.mode == "headless") {
   #   1. hardware.nvidia.enabled is derived from "nvidia" ∈ xserver.videoDrivers
   #      (this does NOT start Xorg; that's services.xserver.enable).
   #   2. the nvidia module only adds the kernel modules when xserver.enable is
-  #      true, so list them ourselves. NOT nvidia_drm: it would take the console
-  #      away from the firmware framebuffer and blank the monitors; CUDA doesn't need it.
+  #      true, so list them ourselves. NOT nvidia_drm: udev would modalias-
+  #      autoload it, so modes/dgpu-no-display.nix blacklists it; CUDA needs
+  #      nvidia, nvidia_modeset and nvidia_uvm only.
   services.xserver.videoDrivers = [ "nvidia" ];
   boot.kernelModules = [
     "nvidia"
