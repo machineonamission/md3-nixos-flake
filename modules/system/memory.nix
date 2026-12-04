@@ -34,14 +34,24 @@
 # fragmentation itself) did the rest. So: a big always-free pool (min_free_kbytes
 # 1 GiB keeps contiguous blocks around), proactive background compaction, no
 # watermark boost, the default kswapd distance, zram halved, swappiness 100.
+#
+# 2026-12-03: the halved zram filled up under the tiered model and overflowed to
+# the nvme partition (the model's own drive) - raised to 40 %, see zramSwap below.
 { ... }:
 {
   zramSwap = {
     enable = true;
     algorithm = "zstd";
-    # Uncompressed capacity as % of RAM: ~7.8 GiB of swapped pages, ~2.5 GiB of
-    # real RAM at 3:1 when full (was 50 %: ~5 GB of zspages at the OOMs).
-    memoryPercent = 25;
+    # Uncompressed capacity as % of RAM. 2026-12-03: 25 % (7.8 GiB) was measured
+    # full under the tiered model + desktop (~13 GiB of anon swapped at once), so
+    # ~5 GiB overflowed onto nvme0n1p3 - the same drive the fork streams experts
+    # from - and vmstat showed sustained 8-35 k pages/s of swap-in: the desktop
+    # thrashing on disk behind the model's reads. 40 % (12.4 GiB) absorbs the
+    # observed working set in RAM again; real RAM cost at the measured 2.6:1 is
+    # ~4.8 GiB when completely full. Fragmentation mitigations from 2026-11-28
+    # (min_free, proactive compaction, no watermark boost) stay in place; the
+    # OOMs there were pinned-memory fragmentation, not zram size itself.
+    memoryPercent = 40;
     priority = 100; # nvme0n1p3 is -1 (hardware-configuration.nix): used only once zram is full
   };
 

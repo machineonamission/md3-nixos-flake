@@ -175,7 +175,8 @@ session cost expert-cache VRAM (~14 KiB/token q8_0). Live decode 2026-11-27: ~62
 80-120k, ~55 at 120-140k. `cacheRamMiB` 6144 in models.nix.
 Memory: 2026-11-28 global OOMs with swap free were order-3 allocations failing on RAM
 fragmented by the fork's pinned (unmovable) memory + zram; memory.nix keeps 1 GiB free
-(min_free_kbytes), compacts proactively, no watermark boost, zram 25 %.
+(min_free_kbytes), compacts proactively, no watermark boost, zram 40 % (25 %
+filled up and overflowed to nvme under the tiered model, 2026-12-03).
 
 ### Home Assistant voice (`voice` selector)
 Home Assistant's voice agent sends model `voice`. Rule: voice never touches a coder (a loaded
