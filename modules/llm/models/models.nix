@@ -28,8 +28,9 @@
     #   Qwen3.5-9B  Q4_K_M  13/15  ~1.5x slower
     #   gemma-4-E4B Q4_K_M   8/15  fast, but often emits tool calls as plain text
     #   Qwen3.5-2B (title)  "isn't cutting it" (user), 9 t/s on the busy iGPU
-    # Cold prefill of the ~7.8k-token prompt is ~65 s; HA primes it when
-    # llama-swap comes up (automation "Voice: pick pipeline").
+    # Cold prefill of the ~7.8k-token prompt is ~65 s — accepted: HA no longer
+    # primes (the "Voice: pick pipeline" automation only routes now, since
+    # 2026-12-04, because priming auto-loaded models on every HA start).
     "voice-Qwen3.5-4B" = voiceModel {
       name = "Qwen3.5 4B CPU (HA voice)";
       hf = "unsloth/Qwen3.5-4B-GGUF:Q4_K_M";
