@@ -7,8 +7,9 @@
     ./modes/specialisations.nix # meldesktop.mode option + the specialisations
     ./modes/mode-command.nix # the `mode` show/switch command
     ./modes/saver.nix # (saver) whole session off the dGPU, KWin exempt
-    ./modes/igpu.nix # (igpu) whole desktop incl. KWin on the iGPU, nvidia_drm off
-    ./modes/headless.nix # (headless) TTY autologin, NVIDIA for CUDA without Xorg
+    ./modes/igpu.nix # (igpu) whole desktop incl. KWin on the iGPU
+    ./modes/dgpu-no-display.nix # (igpu + headless) dGPU display off: nvidia_drm blacklist + firmware fb unbind
+    ./modes/headless.nix # (headless) TTY on the iGPU, NVIDIA for CUDA without Xorg
 
     # core OS
     ./system/nix.nix # nix daemon, substituters, nixpkgs.config

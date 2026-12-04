@@ -8,12 +8,14 @@
 #            (Vulkan + GL) so the dGPU's VRAM stays free for llama-swap. The
 #            dGPU still idles (~750 MiB) and spikes, so a moderate fit target.
 #   igpu     "NixOS (igpu)" — the whole desktop (KWin too) runs on the iGPU,
-#            monitors on the motherboard outputs, nvidia_drm never loads: the
-#            dGPU is pure compute, near-zero idle VRAM like headless. For
-#            running LLMs; hot-swap partner of normal (reboot between them).
-#   headless "NixOS (headless)" — raw TTY only; llama-swap, opencode serve,
-#            openrgb etc. start at boot. Meant for: ssh in, switch, use remotely.
-#            No desktop competes for VRAM, so the fit target is kept near-zero.
+#            monitors on the motherboard outputs, dGPU display engine fully
+#            off (modes/dgpu-no-display.nix): the dGPU is pure compute,
+#            near-zero idle VRAM like headless. For running LLMs; hot-swap
+#            partner of normal (reboot between them).
+#   headless "NixOS (headless)" — raw TTY on the iGPU (dGPU display off, same
+#            shared module); llama-swap, opencode serve, openrgb etc. start at
+#            boot. Meant for: ssh in, switch, use remotely. No desktop competes
+#            for VRAM, so the fit target is kept near-zero.
 #
 # Each specialisation re-evaluates the whole config with `meldesktop.mode`
 # changed, and modules switch on it with `lib.mkIf` (desktop/, modes/saver.nix,
@@ -92,12 +94,12 @@ in
     #   saver    — desktop off the dGPU; it still idles ~750 MiB and spikes, so
     #              512 MiB of headroom. Models stick around a work-break long.
     #   igpu     — like headless for the dGPU: no display engine at all
-    #              (nvidia_drm blacklisted, see igpu.nix), only llama-swap.
-    #   headless — nothing else uses the dGPU, so leave as little headroom as
-    #              possible (128 MiB). The monitors' TTY is the firmware
-    #              framebuffer (nvidia_drm isn't loaded, see headless.nix), so it
-    #              costs the dGPU a few MiB of scanout at most, not a console.
-    #              Nothing else competes here, so models stay warm up to 90 min.
+    #              (modes/dgpu-no-display.nix), only llama-swap.
+    #   headless — dGPU display off exactly like igpu (nvidia_drm blacklisted,
+    #              firmware framebuffer unbound, TTY on the iGPU), nothing else
+    #              uses the card, so leave as little headroom as possible
+    #              (128 MiB). Nothing else competes here, so models stay warm
+    #              up to 90 min.
     meldesktop.llm = {
       fitTarget =
         {

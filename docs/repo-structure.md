@@ -35,17 +35,23 @@ NIXOS/
     ├── default.nix              imports ALL modules in every mode (mode-gating is
     │                            inside each file via mkIf, never in imports)
     │
-    ├── modes/                   ═══ THE CORE IDEA: 1 system, 3 boot entries ═══
-    │   ├── specialisations.nix  meldesktop.mode option (normal|saver|headless) +
-    │   │                        meldesktop.desktop bool + llm.fitTarget (1536/512/128
+    ├── modes/                   ═══ THE CORE IDEA: 1 system, 4 boot entries ═══
+    │   ├── specialisations.nix  meldesktop.mode option (normal|saver|igpu|headless) +
+    │   │                        meldesktop.desktop bool + llm.fitTarget (1536/512/128/128
     │   │                        MiB --fit headroom) + llm.ttl (60s in normal only).
-    │   │                        specialisation.saver/.headless = whole re-eval per mode
+    │   │                        specialisation.saver/.igpu/.headless = whole re-eval per mode
     │   ├── mode-command.nix     `mode` CLI: show / live-switch / once / boot <mode>
     │   │                        (switch-to-configuration test + bootctl set-oneshot/default)
     │   ├── saver.nix            session env = igpuEnv at login (Vulkan/GL→iGPU);
     │   │                        KWin systemd dropin UNsets it (drives the monitors)
-    │   └── headless.nix         TTY autologin; nvidia kernel modules w/o nvidia_drm
-    │                            (firmware fb keeps console) so CUDA works without Xorg
+    │   ├── igpu.nix             (igpu) session env = igpuEnv, KWin NOT exempt:
+    │   │                        whole desktop on the iGPU, monitors on mobo outputs
+    │   ├── dgpu-no-display.nix  (igpu + headless) dGPU display engine fully off:
+    │   │                        nvidia_drm blacklisted + firmware framebuffer
+    │   │                        (simpledrm, on the dGPU's GOP output) unbound by a
+    │   │                        udev rule → fbcon/TTY falls to the iGPU
+    │   └── headless.nix         TTY (on the iGPU) autologin; nvidia kernel modules
+    │                            without nvidia_drm so CUDA works without Xorg
     │
     ├── system/                  ── core OS ──
     │   ├── nix.nix              24 jobs, 4 substituters (incl. nixos-cuda), no global
