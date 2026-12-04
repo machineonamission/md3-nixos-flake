@@ -387,9 +387,13 @@ let
   #   device  — "cpu" (taskset-pinned to the P-cores) or "cuda" (all on the RTX)
   #   vramMiB — what a cuda model claims of llama-swap's `vram` capacity pool
   #             (measured: Qwen3.5-4B Q4_K_M at 16k ctx = 3518 MiB)
-  #   ttl     — llama-swap idle unload, seconds (0 = never). The CPU model MUST
-  #             unload eventually: while it is loaded the `fit` selector prefers it
-  #             over a cold GPU model, so the GPU one would never come back.
+  #   ttl     — llama-swap idle unload, seconds (-1 = inherit llama-swap's
+  #             globalTTL, set per mode in modes/specialisations.nix; 0 = never).
+  #             The CPU model pins a short one because it MUST unload eventually:
+  #             while it is loaded the `fit` selector prefers it over a cold GPU
+  #             model, so the GPU one would never come back. The GPU one follows
+  #             the mode's globalTTL (and the capacity router evicts it for a
+  #             coder long before that anyway).
   #   cpus    — taskset CPU list (0-15 = the 8 P-cores incl. HT siblings on the 14700K)
   voiceModel =
     {
@@ -397,7 +401,7 @@ let
       hf,
       device ? "cpu",
       vramMiB ? 3600,
-      ttl ? (if device == "cpu" then 600 else 0),
+      ttl ? (if device == "cpu" then 600 else -1),
       ctx ? 16384,
       cpus ? "0-15",
       threads ? 8,
