@@ -54,7 +54,11 @@ lib.mkIf (config.meldesktop.mode == "igpu" || config.meldesktop.mode == "headles
   # VRAM. If the platform ever refuses the reset the script shrugs and boot
   # continues with the old frozen-frame behaviour — never a boot failure.
   # NOTE: this is boot-time only; `mode headless` against a running system
-  # will not reset a card llama-swap is already using.
+  # will not reset a card llama-swap is already using. A live `nixos-rebuild
+  # switch --specialisation` DOES start new units, so the script itself is
+  # the safety net: it skips any device that already has a driver bound. At
+  # a real boot this unit runs before the coldplug, so nothing is bound yet
+  # and the reset happens; on a live switch nvidia is attached and we no-op.
   systemd.services.dgpu-flr = {
     description = "PCIe-reset the dGPU so its firmware stops driving the display";
     wantedBy = [ "sysinit.target" ];
@@ -70,8 +74,13 @@ lib.mkIf (config.meldesktop.mode == "igpu" || config.meldesktop.mode == "headles
         for dev in /sys/bus/pci/devices/*; do
           [ "$(cat "$dev/vendor" 2>/dev/null)" = "0x10de" ] || continue
           case "$(cat "$dev/class" 2>/dev/null)" in
-            0x0300*) echo 1 > "$dev/reset" 2>/dev/null || : ;;
+            0x0300*) ;;
+            *) continue ;;
           esac
+          # Live switch, or some driver won the race: hands off, a bound
+          # card's users (CUDA!) must never be reset out from under them.
+          [ -L "$dev/driver" ] && continue
+          echo 1 > "$dev/reset" 2>/dev/null || :
         done
       '';
     };
