@@ -263,6 +263,20 @@
       # parked OpenCode sessions in host RAM instead of re-prefilled: 6 GiB (~3-4
       # sessions of 90k), was 8. serve.sh alone: -cram 2048, no --cache-idle-slots.
       cacheRamMiB = 6144;
+      # `max` effort: chunked thinking on the OpenAI endpoint (SERVE.md §max).
+      # Installed opencode is v2.4.4+5b84793, whose runner (packages/core/src/
+      # session/runner/llm.ts) continues a `length` stop twice before failing the
+      # turn — exactly the "continues, twice" condition the fork gates on, so the
+      # chain is safe. Without this, `max` thinks only as much as fits one
+      # response. No compatibility/reasoningField needed: v2.4.4's openai-chat
+      # protocol records the `reasoning_content` field it sees in the stream and
+      # replays assistant reasoning into the same field automatically (the
+      # SERVE.md `interleaved` snippet was for ≤1.19.6 configs). MOE_THINK_ROOM_ERROR
+      # stays at its default 1 on purpose (see presets.nix): the near-room-edge
+      # EXCEED_CONTEXT_SIZE error is what makes OpenCode compact in place; the
+      # SERVE.md suggestion to zero it predates the fork's 2026-11-28 margin
+      # refinement and would suppress that path.
+      env.MOE_THINK_CHAIN_OPENAI = "1";
       # Vision: unsloth's Flash-Next mmproj (qwen3vl_merger, projection dim 2560 = the
       # model's embedding; the 27B mmproj files are 5120 and do not fit). serve.sh turns
       # images on (2048 tokens each) when models/mmproj-F16.gguf exists.
