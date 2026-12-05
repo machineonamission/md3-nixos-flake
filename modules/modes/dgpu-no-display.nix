@@ -65,9 +65,6 @@ lib.mkIf (config.meldesktop.mode == "igpu" || config.meldesktop.mode == "headles
     before = [ "systemd-udev-trigger.service" ];
     serviceConfig = {
       Type = "oneshot";
-      # Only /sys is needed, and we deliberately run before the fs/udev
-      # dependency chain so nothing can have touched the card first.
-      DefaultDependencies = false;
       ExecStart = pkgs.writeShellScript "dgpu-flr" ''
         [ -e /sys/bus/platform/drivers/simple-framebuffer/unbind ] \
           && echo simple-framebuffer.0 > /sys/bus/platform/drivers/simple-framebuffer/unbind || :
@@ -84,5 +81,14 @@ lib.mkIf (config.meldesktop.mode == "igpu" || config.meldesktop.mode == "headles
         done
       '';
     };
+    # DefaultDependencies is a [Unit] key: putting it in serviceConfig landed
+    # it in [Service], where systemd silently ignores it — the resulting
+    # default After=sysinit.target ordering then formed a cycle through
+    # basic.target/dbus/sysinit, and systemd "fixed" the cycle by dropping
+    # the coldplug job: no devices, boot.mount timeout, emergency mode.
+    # unitConfig writes raw [Unit] keys — and with the deps off, the unit
+    # deliberately runs before the fs/udev dependency chain so nothing can
+    # have touched the card first.
+    unitConfig.DefaultDependencies = false;
   };
 }
