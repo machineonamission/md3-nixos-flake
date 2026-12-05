@@ -25,8 +25,12 @@
 }:
 let
   catalog = import ../models { inherit lib; };
-  llama = import ./helpers.nix {
+  strata-pkgs = import ../strata {
     inherit lib pkgs-llama;
+    strata-src = inputs.strata;
+  };
+  llama = import ./helpers.nix {
+    inherit lib pkgs-llama strata-pkgs;
     llama-cpp-src = inputs.llama-cpp;
     llama-cpp-ruby-src = inputs.llama-cpp-ruby;
     inherit (config.meldesktop.llm) fitTarget; # per-mode --fit headroom
@@ -60,6 +64,7 @@ let
       lib.elem s.kind [
         "coder"
         "tiered"
+        "strata"
         "audio"
       ]
     then
@@ -78,13 +83,17 @@ in
 {
   # The same CUDA+Vulkan build llama-swap runs (llama-server, llama-cli, ...),
   # plus the ruriww fork as ruby-llama-server, ruby-llama-cli, ... and each
-  # tiered model's launcher as ruby-serve-<id> (helpers.nix).
+  # tiered model's launcher as ruby-serve-<id> (helpers.nix), and the Strata
+  # engine + its server launcher as strata-serve-<id> (handy for
+  # `strata-serve-<id> --port 8137` debugging outside llama-swap).
   environment.systemPackages = [
     llama.llama-cpp
     llama.llama-cpp-ruby
+    strata-pkgs.engine
     cfg.package
   ]
-  ++ lib.mapAttrsToList llama.tieredServe (lib.filterAttrs (_: s: s.kind == "tiered") catalog.models);
+  ++ lib.mapAttrsToList llama.tieredServe (lib.filterAttrs (_: s: s.kind == "tiered") catalog.models)
+  ++ lib.mapAttrsToList strata-pkgs.serve (lib.filterAttrs (_: s: s.kind == "strata") catalog.models);
 
   services.llama-swap = {
     enable = true;
@@ -152,4 +161,34 @@ in
   # melody so files can be moved in without root; the DynamicUser service can't
   # read /home (ProtectHome), but /var/lib is readable.
   systemd.tmpfiles.rules = [ "d /var/lib/llm-models 0755 melody users -" ];
+
+  # Strata tokenizers: extracted at BOOT, not build time — the pack/GGUF files
+  # are machine data the nix sandbox can't see, and a 100 GB GGUF doesn't
+  # belong in the store anyway. CPU-only, idempotent (self-skip + the unit
+  # condition), runs before llama-swap so the serve scripts find the tokenizer.
+  # First boot extracts (~6 min, llama-swap waits); later boots skip.
+  # (Wrapped in an inline imports module: a whole-attrset `systemd.services =`
+  # assignment clashes with the `systemd.services.llama-swap...` path
+  # assignments above when they share one module file.)
+  imports = [
+    ({
+      systemd.services = lib.mapAttrs' (
+        id: s:
+        lib.nameValuePair "strata-tokenizer-${id}" {
+          description = "Strata tokenizer for ${id} (extracted from ${s.modelGguf})";
+          after = [ "systemd-tmpfiles-setup.service" ];
+          before = [ "llama-swap.service" ];
+          wantedBy = [ "multi-user.target" ];
+          unitConfig.ConditionPathExists = "!${s.tokenizerDir}/tokenizer.json";
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            # extraction is a full GGUF metadata pass + tokenizer build; give it room
+            TimeoutStartSec = 3600;
+            ExecStart = strata-pkgs.extractTokenizer id s;
+          };
+        }
+      ) (lib.filterAttrs (_: s: s.kind == "strata") catalog.models);
+    })
+  ];
 }

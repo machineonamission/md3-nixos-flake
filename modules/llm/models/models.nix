@@ -14,6 +14,7 @@
   valV3,
   flashNext,
   tieredModel,
+  strataModel,
   titleModel,
   voiceModel,
   audioModel,
@@ -290,6 +291,32 @@
           hash = "sha256-H3t/C5hM8GXGBDYMKcgJg2LtYbKQ2w/xLG82C7GoqYA=";
         };
       };
+    };
+
+    # ---- Strata runtime (https://github.com/Niko1221/Strata) -----------------
+    # Same Flash-Next family as the tiered fork above, different runtime: Strata
+    # keeps dense layers + KV on the GPU and streams experts from system RAM/SSD.
+    # The engine is built from the pinned `strata` flake input
+    # (llama-swap/helpers.nix); llama-swap profiles it as a `cmd` kind and the
+    # capacity router swaps it against the other full-card models.
+    # Needs a one-time data step before it can serve (the profile is healthy at
+    # /health via --lazy but fails the load without the pack):
+    #   git clone --depth 1 https://github.com/Niko1221/Strata
+    #   Strata/terminal/setup.py --yes --no-start \
+    #     --family qwen --model IQ3_XXS --data-dir /var/lib/llm-models/strata
+    # (any pack tier works; --mmap-experts below is the safe pick for 31 GiB
+    # RAM — the main packs want 34-50 GiB pinned otherwise. Drop it for a
+    # bigger box or a coder-tier pack.)
+    # Tokenizer: extracted from the tiered model's GGUF at boot (same family,
+    # quant-independent), service strata-tokenizer-<id>.
+    "Qwen3.8-Flash-Next-Strata" = strataModel {
+      name = "STRATA Qwen3.8 Flash Next";
+      quant = "strata pack (RAM/SSD tiered)";
+      tags = [ "qwen3.8-flash" ];
+      dataDir = "/var/lib/llm-models/strata";
+      # reuse the tiered model's copy: the tokenizer only reads GGUF metadata
+      modelGguf = "/var/lib/llm-models/flash-next/flash-next.gguf";
+      strataArgs = [ "--mmap-experts" ];
     };
 
     # ---- Qwen4-35B-A3B (qwen4exp hybrid) -------------------------------------

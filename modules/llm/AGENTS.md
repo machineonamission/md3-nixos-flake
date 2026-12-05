@@ -8,6 +8,12 @@
   - `presets.nix`: shared defaults.
 - `llama-swap/`: turns specs into llama-server flags (`helpers.nix`, which also
   builds llama.cpp from the `llama-cpp` input) and pins llama-swap (`package.nix`).
+  - `kind = "strata"`: the Strata engine (flake input `strata`, packaged in
+    `../strata/`) behind Strata's own Python server — a llama-swap `cmd`
+    profile, llama-server-shaped API. Its tokenizer is extracted at
+    BOOT (`strata-tokenizer-<id>.service`), not build time (the GGUF is
+    machine data, see the unit's comment). Needs a downloaded pack before it
+    can load (setup.py, see models.nix entry comment).
 - `opencode/`: the generated OpenCode config. Has its own AGENTS.md.
 
 Per-mode settings (`meldesktop.llm.fitTarget`, `meldesktop.llm.ttl`) live in

@@ -8,6 +8,7 @@
   pkgs-llama,
   llama-cpp-src, # flake input `llama-cpp` (master, flake = false)
   llama-cpp-ruby-src, # flake input `llama-cpp-ruby` (local fork checkout, flake = false)
+  strata-pkgs, # modules/llm/strata — Strata engine/python packaging + launchers (this file keeps only the entry kind)
   fitTarget, # meldesktop.llm.fitTarget: the mode's --fit headroom (MiB); a spec's `fitt` overrides
 }:
 let
@@ -524,9 +525,41 @@ let
         max_output_tokens = s.maxOutput;
       };
     };
+
+  # A model on Strata's tiered runtime (launcher in modules/llm/strata). Same card-claiming
+  # behavior as `tiered` (llama-swap/default.nix routing gives both a full
+  # vram capacity), so the capacity router swaps them like it swaps coders:
+  # loading one evicts the other. reasoning_effort is Strata-native
+  # (low|medium|high), no llama.cpp --fit — Strata sizes itself to RAM/VRAM
+  # through its own --mmap-experts / --resident-* knobs (spec engineArgs).
+  strata = s: {
+    inherit (s) name;
+    cmd = toString (
+      lib.optionals (s.cpus != null) [
+        (lib.getExe' pkgs-llama.util-linux "taskset")
+        "-c ${s.cpus}"
+      ]
+      ++ [
+        (lib.getExe (strata-pkgs.serve s.id s))
+        "--port \${PORT}"
+      ]
+    );
+    env = [ "HOME=/var/cache/llama-swap" ];
+    checkEndpoint = "/health";
+    capabilities = capabilities s;
+    metadata = {
+      inherit (s) quant;
+      max_input_tokens = s.ctx;
+      max_output_tokens = s.maxOutput;
+    };
+  };
 in
 {
-  inherit llama-cpp llama-cpp-ruby tieredServe;
+  inherit
+    llama-cpp
+    llama-cpp-ruby
+    tieredServe
+    ;
   entry =
     s:
     {
@@ -536,6 +569,7 @@ in
         voice
         tiered
         audio
+        strata
         ;
     }
     .${s.kind}

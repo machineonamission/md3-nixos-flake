@@ -266,6 +266,86 @@ let
         ;
     };
 
+  # strataModel — a model served by Strata (https://github.com/Niko1221/Strata),
+  # the RAM/SSD-tiered Qwen3.8-Flash-Next runtime: its own C++ engine + Python
+  # server (an OpenAI/Anthropic API shaped like llama-server, so llama-swap
+  # profiles it as a `cmd` kind — see llama-swap/helpers.nix strataServe).
+  # The weights are NOT nix-managed: Strata's setup.py downloads a pack into
+  # `dataDir` (models.nix documents the exact one-time command for this box).
+  #   dataDir         — where setup.py --data-dir put the pack (pack/full/...)
+  #   modelGguf       — a GGUF of the same family, read at RUNTIME (a boot
+  #                     service) to extract tokenizer + chat template
+  #   tokenizerDir    — where that extraction lands (default under dataDir)
+  #   strataArgs      — extra raw engine flags for Strata only (e.g. --mmap-experts)
+  #   lazy            — server binds the API before loading the engine
+  #                     (llama-swap's checkEndpoint answers instantly; Strata
+  #                     loads on the first request, like the tiered profile)
+  strataModel =
+    {
+      name,
+      quant,
+      dataDir,
+      modelGguf,
+      tokenizerDir ? "${dataDir}/tokenizer",
+      ctx ? 131072,
+      maxOutput ? 16384,
+      reasoningBudget ? 32768,
+      effort ? "medium",
+      efforts ? [
+        "low"
+        "medium"
+        "high"
+      ],
+      strataArgs ? [ ],
+      # Strata's server guards its localhost API against DNS rebinding when
+      # it has no API key: every Host that isn't localhost/an IP/this PC's
+      # own name is refused 403. llama-swap forwards the CALLER's Host
+      # header verbatim, so the name the LAN uses for llama-swap itself must
+      # be allowed here. IPs pass on their own; "*" (if ever wanted) turns
+      # the check off entirely.
+      allowedHosts ? [ "llama-swap.melhome.me" ],
+      lazy ? true,
+      cpus ? null,
+      tokenizerWaitSecs ? 600,
+      tags ? [ ],
+    }:
+    {
+      kind = "strata";
+      tools = true;
+      image = false;
+      inherit
+        name
+        quant
+        dataDir
+        modelGguf
+        tokenizerDir
+        ctx
+        maxOutput
+        reasoningBudget
+        effort
+        efforts
+        lazy
+        cpus
+        tokenizerWaitSecs
+        tags
+        allowedHosts
+        ;
+      # The server (serve/server.py) reads the context back OUT of the engine
+      # args (--max-context/--max-ctx/--context, default 4096) and sizes its
+      # own limits from it — so `ctx` must reach the engine as a flag, or the
+      # server silently caps at 4096 while llama-swap's metadata advertises
+      # ctx. This is the ONLY flag the preset injects: Strata is its own
+      # runtime (its pack format, its downloads, its defaults), so nothing
+      # from the llama.cpp presets is fed to it. Exactly one --max-context:
+      # the server reads the FIRST occurrence, the engine the LAST, so a
+      # duplicate in strataArgs would make them disagree.
+      engineArgs = [
+        "--max-context"
+        (toString ctx)
+      ]
+      ++ strataArgs;
+    };
+
   # Tiny always-ready title models on the iGPU. Thinking off by default.
   # presencePenalty is a STRING because Nix renders floats as "1.500000".
   titleModel =
@@ -438,6 +518,7 @@ in
     valV3
     flashNext
     tieredModel
+    strataModel
     titleModel
     voiceModel
     audioModel
