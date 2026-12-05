@@ -217,6 +217,55 @@ progress bar is TTY-only. `logFlags`: `-lv 4` (trace; 5 logs every token) + forc
 llama-swap: `logLevel debug`, `logToStdout proxy,upstream` (so `journalctl -fu llama-swap`
 shows the models too).
 
+## Strata backend (Qwen3.8-Flash-Next-Strata)
+
+Strata (github.com/Niko1221/Strata, MIT) is a second RAM/SSD-tiered Qwen3.8-Flash-Next
+runtime — same model family the ruby fork serves, different engine. Added 2026-12-04 as
+`kind = "strata"` in the model list; flake input `strata` pins v0.2.27 (source-only,
+flake=false — upstream ships no Nix package, only a devShell).
+
+PoC findings (all verified on this box 2026-12-04, /tmp/opencode/Strata, engine
+0.1.74.2 built for sm_120):
+- Strata's server (terminal/serve/server.py) deliberately mimics llama-server's API
+  (/health, /props, /status, /slots, /v1/models with meta.llamaswap.max_output_tokens),
+  so llama-swap manages it like any other backend. But `strata launch --no-tui`
+  DAEMONIZES — unusable for llama-swap; the helper execs server.py in the foreground
+  instead, which is exactly what the `cmd:` profile kind needs.
+- `--lazy` = HTTP API up without loading the engine (first request loads). We use it
+  so llama-swap's checkEndpoint passes instantly and the card claim (16000 MiB, same
+  as coder/tiered) gates real loading — the capacity router swaps Strata against the
+  fork like any two coders. That was the design Melody approved; NO speed test was run
+  (the fork holds the card serving this session — the self-hosted-model-launches-
+  another-model VRAM trap; Melody chose to skip benchmarking).
+- Engine build: CUDA 13.0 only. Upstream's own note: CUDA 13.2.0/13.2.1 MISCOMPILE
+  sm_120 (this box is a 5070 Ti = sm_120); pkgs-llama's default cudaPackages is now
+  13.5, so the derivation pins cudaPackages_13_0 explicitly. nvcc 13.0 also rejects
+  the stdenv's gcc16 → CMAKE_CUDA_HOST_COMPILER=gcc15 (15.3.0). cmake -G Ninja,
+  STRATA_ENABLE_CUDA=ON, -DCMAKE_CUDA_ARCHITECTURES=120, STRATA_Q6K_EXPERTS=ON
+  (default anyway); binary build/strata, ~8-15 min at -j.
+- Tokenizer: Strata packs do NOT ship one; server.py needs a tokenizer dir. Strata's
+  own tools/strata_tokenizer.py extracts vocab/merges/chat_template straight from any
+  Qwen3.8-family GGUF (verified: yields the exact 248320-token qwen35 format the docs
+  describe). The source GGUF is 100 GB machine data (/var/lib/llm-models/...), which
+  the nix build sandbox can't read — nix has no per-derivation sandbox exceptions.
+  So extraction runs at BOOT (strata-tokenizer-<id>.service, oneshot, idempotent,
+  ConditionPathExists, before llama-swap; ~6 min first boot, CPU-only), and the serve
+  script waits for it if llama-swap starts it early.
+- Config: server.py --engine strata --config <json>, the json = {exe, cwd, args,
+  model_name}; args carry --pack <dataDir>/pack/full. server.py validates the
+  tokenizer at startup (path = --tokenizer, default <cwd>/pack/full/tokenizer) and
+  exits 2 on a missing one — clean llama-swap failure signal.
+- Python server deps: pinned list from terminal/requirements.txt via python3.withPackages
+  (charset-normalizer is the nixpkgs attr spelling, with a hyphen).
+- Data (Melody's step, deliberately not automated): setup.py --yes --no-start
+  --family qwen --model IQ3_XXS --data-dir /var/lib/llm-models/strata — 66-76 GB
+  download for the q2/IQ packs (coder pack 29.6 GB). Disk had 163 GB free — her call.
+- engineArgs = ["--mmap-experts"]: this box has 31 GiB RAM; the packs want 34-43 GiB
+  pinned otherwise. mmap-experts reads cold experts from NVMe (slower, but no swap
+  thrash). Not benchmarked — that's the open question vs the fork's serve.sh.
+- Entry in models.nix is in the `vram` group → full-card capacity claim + evict_cost
+  100 (never evicted for voice). OpenCode picks it up as llama-swap/Qwen3.8-Flash-Next-Strata.
+
 ## OpenCode config
 
 ~/.config/opencode/opencode.json and dcp.jsonc (DCP plugin, opencode/dcp.nix) are

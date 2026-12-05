@@ -147,11 +147,18 @@ NIXOS/
         │   ├── helpers.nix      llama.cpp builds: unified CUDA+Vulkan+ALL_CPU_VARIANTS
         │   │                      (upstream .devops/nix scope) + fork as ruby-llama-*;
         │   │                      ruby-serve-<id> wrappers around the fork's serve.sh;
-        │   │                      spec→entry per kind (coder/title/voice/tiered) — all
-        │   │                      the llama-server flags (-fit, -fitt, mtpFlags, taskset…)
+        │   │                      spec→entry per kind (coder/title/voice/tiered/strata) —
+        │   │                      all the llama-server flags (-fit, -fitt, mtpFlags, taskset…)
         │   ├── package.nix        llama-swap v277 override (need fit/capacity ≥v273;
         │   │                      nixpkgs at v268). Bump instructions inline.
         │   └── TODO.md
+        │
+        ├── strata/            (the second runtime: Strata, for Qwen3.8-Flash-Next-Strata)
+        │   └── default.nix      engine build (CUDA 13.0 + gcc15, dontPatchELF for the
+        │                        RUNPATH), python env, strata-serve-<id> launcher
+        │                        (llama-server-shaped API, foreground, --lazy), and the
+        │                        boot-time tokenizer extraction script. llama-swap's
+        │                        default.nix imports it and runs its own tokenizer units.
         │
         └── opencode/            (generates ~/.config/opencode/opencode.json, schema-validated)
             ├── default.nix        wires HM programs.opencode + secrets/{file:} convention
