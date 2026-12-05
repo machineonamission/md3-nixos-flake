@@ -145,7 +145,25 @@
         "nixos-flatpak": "nixos-flatpak",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "opencode": "opencode",
-        "opencode-llama": "opencode-llama"
+        "opencode-llama": "opencode-llama",
+        "strata": "strata"
+      }
+    },
+    "strata": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796406731,
+        "narHash": "sha256-EiAcaM+4o98NiG2oG2ox8w2c8kzHA2neLuEOJ90VrS4=",
+        "owner": "Niko1221",
+        "repo": "Strata",
+        "rev": "117c554a849ee34b46be7055de552d32fb1aa2b1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Niko1221",
+        "ref": "v0.2.27",
+        "repo": "Strata",
+        "type": "github"
       }
     }
   },

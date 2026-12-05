@@ -43,6 +43,16 @@
       url = "git+file:///home/melody/Projects/opencode-llama?ref=main";
       flake = false;
     };
+    # Strata (https://github.com/Niko1221/Strata): RAM/SSD-tiered runtime for
+    # Qwen3.8-Flash-Next. Only its source tree is used: the engine is built by
+    # modules/llm/llama-swap/helpers.nix (its own CUDA 13.0 recipe, so not the
+    # pkgs-llama-default 13.5) and its Python server fronts it as a llama-swap
+    # `cmd` profile (models.nix: Qwen3.8-Flash-Next-Strata). Upstream has no
+    # Nix package. Bump: `nix flake update strata` (engine rebuild).
+    strata = {
+      url = "github:Niko1221/Strata/v0.2.27";
+      flake = false;
+    };
   };
 
   outputs =
