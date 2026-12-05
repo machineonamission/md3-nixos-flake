@@ -89,7 +89,7 @@ in
   environment.systemPackages = [
     llama.llama-cpp
     llama.llama-cpp-ruby
-    strata-pkgs.engine
+    strata-pkgs.cli # `strata` on PATH = the terminal CLI (the engine is execed by store path)
     cfg.package
   ]
   ++ lib.mapAttrsToList llama.tieredServe (lib.filterAttrs (_: s: s.kind == "tiered") catalog.models)

@@ -116,6 +116,7 @@ let
       charset-normalizer
       idna
       urllib3
+      textual # `strata monitor` (the TUI)
     ]
   );
 
@@ -225,6 +226,20 @@ let
       EOF
       chmod +x $out/bin/strata-serve-${id}
     '';
+
+  # The `strata` CLI (strata launch / status / update / monitor / serve ...) on
+  # PATH — upstream's terminal entry point, which is dependency-free apart
+  # from serve/bench/monitor, and those import exactly what the env above (plus
+  # textual for the monitor TUI) carries. `strata` on PATH is the CLI, NOT the
+  # engine binary: the engine lives in the store and is execed by absolute
+  # path from the run-config, so it deliberately stays out of systemPackages
+  # (a derivation providing bin/strata there would collide with this one).
+  # The CLI is stateful in $HOME (settings, engine-feed components, the pack's
+  # own engine folder), so it follows whatever the user set up by hand — the
+  # llama-swap profile is unaffected either way.
+  cli = pkgs-llama.writeShellScriptBin "strata" ''
+    exec ${python}/bin/python ${strata-src}/terminal/strata.py "$@"
+  '';
 in
 {
   inherit
@@ -232,5 +247,6 @@ in
     python
     serve
     extractTokenizer
+    cli
     ;
 }
