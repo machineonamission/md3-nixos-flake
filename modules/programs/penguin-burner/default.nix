@@ -59,7 +59,12 @@ lib.mkIf config.meldesktop.desktop {
       Environment=PENGUIN_BURNER_DAEMON_ALLOWED_UID=${toString config.users.users.melody.uid}
       Environment=SUDO_USER=melody
       Environment=PENGUIN_BURNER_DAEMON_PYTHON=${scanPython}/bin/python3
-      Environment=LD_LIBRARY_PATH=/run/opengl-driver/lib
+      # vulkan-loader: the glvnd dispatch libvulkan.so.1 is NOT in
+      # /run/opengl-driver/lib (that dir only has the vendor driver libs +
+      # ICD jsons) and Q2RTX's ldd preflight needs it; ICD discovery works
+      # because nixpkgs' loader scans /run/opengl-driver/share/vulkan/icd.d
+      # (nvidia_icd.json lives there).
+      Environment=LD_LIBRARY_PATH=${pkgs.vulkan-loader}/lib:/run/opengl-driver/lib
       # NixOS's DefaultEnvironment PATH for services is a curated admin-tools
       # list WITHOUT /run/current-system/sw/bin or ps — and the daemon hands its
       # env to the de-rooted Auto-UV scan child, which shells out to `ps`
