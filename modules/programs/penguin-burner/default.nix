@@ -60,6 +60,16 @@ lib.mkIf config.meldesktop.desktop {
       Environment=SUDO_USER=melody
       Environment=PENGUIN_BURNER_DAEMON_PYTHON=${scanPython}/bin/python3
       Environment=LD_LIBRARY_PATH=/run/opengl-driver/lib
+      # NixOS's DefaultEnvironment PATH for services is a curated admin-tools
+      # list WITHOUT /run/current-system/sw/bin or ps — and the daemon hands its
+      # env to the de-rooted Auto-UV scan child, which shells out to `ps`
+      # (stability/q2rtx/process_harness.py) to reap stray Q2RTX processes.
+      Environment=PATH=${
+        pkgs.lib.makeBinPath [
+          pkgs.procps
+          pkgs.coreutils
+        ]
+      }:/run/current-system/sw/bin
       ExecStart=${app.passthru.daemon}/bin/penguin-burnerd --socket /run/penguin-burnerd.sock
     '';
   };
