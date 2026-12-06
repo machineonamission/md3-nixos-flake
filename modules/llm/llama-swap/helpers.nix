@@ -105,26 +105,24 @@ let
   # chat template and expert pins stay in the fork). The fork keeps each model's
   # launcher in launch/<forkDir>/ and resolves its files relative to itself —
   # model GGUFs under $HERE/../.., chat_template.jinja and expert-pins.txt next
-  # to serve.sh — so share/ mirrors that depth, with models/ linking the spec's
-  # `files` under the names serve.sh expects. A differently tiered GGUF needs
-  # its own serve.sh (its -ot pattern and pins are tied to one tier layout).
-  # Extra args go to llama-server last (e.g. --port, overriding serve.sh's 8080).
+  # to serve.sh — so share/ mirrors that depth, and s.files (presets.nix
+  # tieredModel) maps each name serve.sh expects under models/ to its source.
+  # A differently tiered GGUF needs its own serve.sh (its -ot pattern and pins
+  # are tied to one tier layout). Extra args go to llama-server last (e.g.
+  # --port, overriding serve.sh's 8080).
   tieredServe =
     id: s:
     let
       fork = "${llama-cpp-ruby-src}/launch/${s.forkDir}";
-      links = {
-        "flash-next.gguf" = s.files.model;
-        "flash-next-mtp.gguf" = s.files.mtp or null;
-        "mmproj-F16.gguf" = s.files.mmproj or null;
-      };
     in
     pkgs-llama.runCommand "ruby-serve-${id}" { meta.mainProgram = "ruby-serve-${id}"; } ''
       share=$out/share/ruby-serve
       mkdir -p $share/models $share/launch/${s.forkDir} $out/bin
       install -m755 ${fork}/serve.sh $share/launch/${s.forkDir}/serve.sh
       ln -s ${fork}/chat_template.jinja $share/launch/${s.forkDir}/chat_template.jinja
-      ln -s ${fork}/expert-pins.txt $share/launch/${s.forkDir}/expert-pins.txt
+      ${lib.optionalString (lib.pathExists (
+        fork + "/expert-pins.txt"
+      )) "ln -s ${fork}/expert-pins.txt $share/launch/${s.forkDir}/expert-pins.txt"}
       patchShebangs $share/launch/${s.forkDir}/serve.sh
       ${lib.optionalString (s.env != { }) ''
         # serve.sh hardcodes its MOE_* exports, so overrides go in right before
@@ -134,9 +132,7 @@ let
 ") s.env)}exec "$SRV"''}
       ''}
       ${lib.concatStrings (
-        lib.mapAttrsToList (
-          name: src: lib.optionalString (src != null) "ln -s ${fileOf src} $share/models/${name}\n"
-        ) links
+        lib.mapAttrsToList (name: src: "ln -s ${fileOf src} $share/models/${name}\n") s.files
       )}
       cat > $out/bin/ruby-serve-${id} <<EOF
       #!${pkgs-llama.runtimeShell}

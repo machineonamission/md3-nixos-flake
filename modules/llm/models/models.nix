@@ -282,10 +282,12 @@
       # model's embedding; the 27B mmproj files are 5120 and do not fit). serve.sh turns
       # images on (2048 tokens each) when models/mmproj-F16.gguf exists.
       image = true;
+      # keys = the exact names serve.sh opens under models/ (its MODEL /
+      # MTP_SIDECAR / MMPROJ lines)
       files = {
-        model = "/var/lib/llm-models/flash-next/flash-next.gguf"; # rev4_rbf_m48_a8_a1u7x64.gguf
-        mtp = "/var/lib/llm-models/flash-next/flash-next-mtp.gguf"; # mtp-i2trn-t0.gguf
-        mmproj = {
+        "flash-next.gguf" = "/var/lib/llm-models/flash-next/flash-next.gguf"; # rev4_rbf_m48_a8_a1u7x64.gguf
+        "flash-next-mtp.gguf" = "/var/lib/llm-models/flash-next/flash-next-mtp.gguf"; # mtp-i2trn-t0.gguf
+        "mmproj-F16.gguf" = {
           hf = "unsloth/Qwen3.8-Flash-Next-GGUF";
           file = "mmproj-F16.gguf";
           hash = "sha256-H3t/C5hM8GXGBDYMKcgJg2LtYbKQ2w/xLG82C7GoqYA=";
@@ -337,6 +339,44 @@
         "--pool-workers"
         "13"
       ];
+    };
+
+    # ---- Qwen4-35B-A3B on the fork's tiered runtime --------------------------
+    # Same runtime as the Flash Next tiered coder above, this model's launcher
+    # (fork launch/Qwen4-35B-A3B/, SERVE.md there). 35B/3B-active, ~23 GiB
+    # UD-Q4_K_XL rewritten into the runner layout (to_runner_layout.py, same
+    # weights), streamed from NVMe around a VRAM expert cache; the 20B-param
+    # n-gram table (shard 2, IQ4_NL, shared across unsloth quants) is read on
+    # demand via --ple. The MTP block is INSIDE the run file (no sidecar), one
+    # draft per step. serve.sh numbers (CTX 163840, -n 131072, effort budgets,
+    # 12000 answer room) are the presets' defaults, so checkServeSh passes and
+    # the template's effort map (medium→high, max→xhigh) keeps the default list.
+    # No cacheRamMiB (unlike Flash Next): serve.sh streams ALL 21 GB of expert
+    # weights through the page cache on long prompts, so RAM is page-cache
+    # fuel, not prompt-parking room; serve.sh's own -cram 2048 stays.
+    # cpus: the P-core pinning that won ~90 t/s on the other tiered model.
+    # Images off: no vision encoder tested with this model yet.
+    # One-time data step before it can serve (llama-swap loads lazily; the entry
+    # is inert until the files exist). Provisioning:
+    #   hf download unsloth/Qwen4-35B-A3B-GGUF 'UD-Q4_K_XL/*' \
+    #     --local-dir /var/lib/llm-models/qwen4/raw
+    #   python3 <fork>/launch/Qwen4-35B-A3B/to_runner_layout.py \
+    #     raw/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf \
+    #     Qwen4-35B-A3B-UD-Q4_K_XL-run.gguf          # numpy; ~25 GiB free disk
+    #   mv raw/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf . && rm -r raw
+    "Qwen4-35B-A3B-Tiered" = tieredModel {
+      name = "RUBY TIERED Qwen4 35B A3B FORK";
+      quant = "UD-Q4_K_XL (unsloth, runner layout)";
+      # no "moe" tag: stays out of the `moe` selector's warm list until it has
+      # actually been run; still selectable directly as llama-swap/<id>
+      tags = [ "qwen4" ];
+      forkDir = "Qwen4-35B-A3B";
+      cpus = "0-15";
+      files = {
+        "Qwen4-35B-A3B-UD-Q4_K_XL-run.gguf" = "/var/lib/llm-models/qwen4/Qwen4-35B-A3B-UD-Q4_K_XL-run.gguf";
+        "Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf" =
+          "/var/lib/llm-models/qwen4/Qwen4-35B-A3B-UD-Q4_K_XL-00002-of-00002.gguf";
+      };
     };
 
     # ---- Qwen4-35B-A3B (qwen4exp hybrid) -------------------------------------

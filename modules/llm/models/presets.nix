@@ -173,10 +173,12 @@ let
   # config without the private fork source; the desktop build checks them against
   # serve.sh (llama-swap/helpers.nix checkServeSh) and fails with the right values
   # when the fork changes them.
-  #   files — { model; mtp ? null; mmproj ? null; }, each a source as in
-  #           llama-swap/helpers.nix fileOf: an absolute path (used in place),
-  #           { url; hash; }, or { hf; file; hash; rev ? "main"; } (both fetched
-  #           into the Nix store). mmproj turns images on (set image = true too).
+  #   files — { "<name serve.sh expects under models/>" = source; }, each source
+  #           as in llama-swap/helpers.nix fileOf: an absolute path (used in
+  #           place), { url; hash; }, or { hf; file; hash; rev ? "main"; } (both
+  #           fetched into the Nix store). Names must match what the fork's
+  #           serve.sh opens (read its MODEL/PLE/MMPROJ lines); an mmproj entry
+  #           turns images on (set image = true too).
   #   forkDir — the fork's launch/<forkDir>/ folder holding this model's serve.sh,
   #           chat_template.jinja and expert-pins.txt (the fork moved every model's
   #           launcher into its own folder in launch/).
