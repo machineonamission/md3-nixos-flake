@@ -44,6 +44,7 @@
     ./programs/git.nix # system git identity
     ./programs/apps.nix # firefox, steam, kdeconnect, onedrive
     ./programs/claude-desktop # (desktop) official Claude Desktop .deb, repackaged
+    ./programs/penguin-burner # (desktop) NVIDIA undervolt GUI + root daemon unit (package.nix)
     ./programs/affinity.nix # (desktop) Affinity by Canva under Wine (a wine-apps app)
 
     # running non-Nix software
