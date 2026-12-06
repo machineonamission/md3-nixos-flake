@@ -177,11 +177,15 @@ let
   #           llama-swap/helpers.nix fileOf: an absolute path (used in place),
   #           { url; hash; }, or { hf; file; hash; rev ? "main"; } (both fetched
   #           into the Nix store). mmproj turns images on (set image = true too).
+  #   forkDir — the fork's launch/<forkDir>/ folder holding this model's serve.sh,
+  #           chat_template.jinja and expert-pins.txt (the fork moved every model's
+  #           launcher into its own folder in launch/).
   tieredModel =
     {
       name,
       quant,
       files,
+      forkDir ? "Qwen3.8-Flash-Next",
       # serve.sh: CTX
       ctx ? 163840,
       # serve.sh: -n. OpenCode's limit.output; OpenCode sizes max_tokens = min(this,
@@ -250,6 +254,7 @@ let
         name
         quant
         files
+        forkDir
         ctx
         maxOutput
         effortCaps

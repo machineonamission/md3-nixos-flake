@@ -102,15 +102,17 @@ let
       };
 
   # serve-<id>: the fork's own serve.sh for one tiered model (its MOE_* tuning,
-  # chat template and expert pins stay in the fork). serve.sh reads its files
-  # relative to its own directory, so share/ mirrors that layout, with models/
-  # linking the spec's `files` under the names serve.sh expects. The -ot pattern
-  # and moe-serve/expert-pins.txt in serve.sh are tied to one tier layout, so a
-  # differently tiered GGUF also needs its own serve.sh. Extra args go to
-  # llama-server last (e.g. --port, overriding serve.sh's 8080).
+  # chat template and expert pins stay in the fork). The fork keeps each model's
+  # launcher in launch/<forkDir>/ and resolves its files relative to itself —
+  # model GGUFs under $HERE/../.., chat_template.jinja and expert-pins.txt next
+  # to serve.sh — so share/ mirrors that depth, with models/ linking the spec's
+  # `files` under the names serve.sh expects. A differently tiered GGUF needs
+  # its own serve.sh (its -ot pattern and pins are tied to one tier layout).
+  # Extra args go to llama-server last (e.g. --port, overriding serve.sh's 8080).
   tieredServe =
     id: s:
     let
+      fork = "${llama-cpp-ruby-src}/launch/${s.forkDir}";
       links = {
         "flash-next.gguf" = s.files.model;
         "flash-next-mtp.gguf" = s.files.mtp or null;
@@ -119,17 +121,18 @@ let
     in
     pkgs-llama.runCommand "ruby-serve-${id}" { meta.mainProgram = "ruby-serve-${id}"; } ''
       share=$out/share/ruby-serve
-      mkdir -p $share/models $out/bin
-      install -m755 ${llama-cpp-ruby-src}/serve.sh $share/serve.sh
-      patchShebangs $share/serve.sh
+      mkdir -p $share/models $share/launch/${s.forkDir} $out/bin
+      install -m755 ${fork}/serve.sh $share/launch/${s.forkDir}/serve.sh
+      ln -s ${fork}/chat_template.jinja $share/launch/${s.forkDir}/chat_template.jinja
+      ln -s ${fork}/expert-pins.txt $share/launch/${s.forkDir}/expert-pins.txt
+      patchShebangs $share/launch/${s.forkDir}/serve.sh
       ${lib.optionalString (s.env != { }) ''
         # serve.sh hardcodes its MOE_* exports, so overrides go in right before
         # its final exec (the later export wins). Plain flags need no patch:
         # serve.sh appends "$@" to llama-server's args and the last one wins.
-        substituteInPlace $share/serve.sh --replace-fail 'exec "$SRV"' ${lib.escapeShellArg ''${lib.concatStrings (lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg (toString v)}
+        substituteInPlace $share/launch/${s.forkDir}/serve.sh --replace-fail 'exec "$SRV"' ${lib.escapeShellArg ''${lib.concatStrings (lib.mapAttrsToList (k: v: "export ${k}=${lib.escapeShellArg (toString v)}
 ") s.env)}exec "$SRV"''}
       ''}
-      ln -s ${llama-cpp-ruby-src}/moe-serve $share/moe-serve
       ${lib.concatStrings (
         lib.mapAttrsToList (
           name: src: lib.optionalString (src != null) "ln -s ${fileOf src} $share/models/${name}\n"
@@ -138,7 +141,7 @@ let
       cat > $out/bin/ruby-serve-${id} <<EOF
       #!${pkgs-llama.runtimeShell}
       export LLAMA_SERVER="\''${LLAMA_SERVER:-${llama-cpp-ruby-unwrapped}/bin/llama-server}"
-      exec $share/serve.sh "\$@"
+      exec $share/launch/${s.forkDir}/serve.sh "\$@"
       EOF
       chmod +x $out/bin/ruby-serve-${id}
     '';
@@ -458,11 +461,14 @@ let
 
   # The numbers OpenCode is told about a tiered model (presets.nix tieredModel) are
   # copies of the fork's serve.sh, since the tablet builds the OpenCode config without
-  # the fork. Read them back from serve.sh here and fail the build when they differ.
+  # the fork. Read them back from launch/<forkDir>/serve.sh here and fail the build
+  # when they differ.
   checkServeSh =
     s:
     let
-      lines = lib.splitString "\n" (builtins.readFile "${llama-cpp-ruby-src}/serve.sh");
+      lines = lib.splitString "\n" (
+        builtins.readFile "${llama-cpp-ruby-src}/launch/${s.forkDir}/serve.sh"
+      );
       grab = re: lib.findFirst (m: m != null) null (map (l: builtins.match re l) lines);
       one =
         re: what:
