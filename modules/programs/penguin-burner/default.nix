@@ -23,9 +23,25 @@ let
   # PATH python3 which root has no use for on NixOS). Carries the app and all
   # its propagated deps so the child's imports resolve.
   scanPython = pkgs.python3.withPackages (ps: [ app ]);
+  # The GUI spawns children like `sys.executable -m runtime.daemon_client`
+  # (ui/commands.py). nixpkgs' entry-point wrappers make imports work only
+  # in-process (site.addsitedir preamble), so those bare-python children see
+  # no packages. Re-wrap the bin scripts to export PYTHONPATH pointing at a
+  # full app environment — children inherit it and -m imports resolve.
+  appEnv = pkgs.python3.withPackages (ps: [ app ]);
+  appWrapped = pkgs.symlinkJoin {
+    name = "penguin-burner-wrapped";
+    paths = [ app ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      for f in $out/bin/*; do
+        wrapProgram "$f" --prefix PYTHONPATH : "${appEnv}/${pkgs.python3.sitePackages}"
+      done
+    '';
+  };
 in
 lib.mkIf config.meldesktop.desktop {
-  environment.systemPackages = [ app ];
+  environment.systemPackages = [ appWrapped ];
 
   systemd.units."penguin-burnerd.service" = {
     wantedBy = [ "multi-user.target" ];
