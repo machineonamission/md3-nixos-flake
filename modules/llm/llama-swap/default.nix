@@ -155,6 +155,11 @@ in
   systemd.services.llama-swap.serviceConfig = {
     LoadCredential = [ "hf-token:/home/melody/.cache/huggingface/token" ];
     SetCredential = [ "hf-token:" ];
+    # Strata's engine pins (mlock) its embedding table and expert arena; the
+    # systemd default of 8 MiB makes it fall back to VRAM (fine while the card
+    # is free) or 4 KB anonymous pages (slow SSD streaming) — engine log lines
+    # "cannot pin ... MiB". Infinity is the documented setup for it.
+    LimitMEMLOCK = "infinity";
   };
 
   # Drop-in place for local model files (models.nix `files` paths). Owned by

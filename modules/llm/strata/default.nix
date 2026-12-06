@@ -194,15 +194,37 @@ let
         "cwd": "\$h",
         "model_name": ${builtins.toJSON id},
         "aliases": ${builtins.toJSON [ s.name ]},
-      ${hostFrag}        "args": ${
-        builtins.toJSON (
-          [
-            "--pack"
-            "${s.dataDir}/pack/full"
-          ]
-          ++ s.engineArgs
-        )
-      }
+      ${hostFrag}  "log": "\$h/strata-${id}.log",
+        "args": ${
+          builtins.toJSON (
+            [
+              "--pack"
+              "${s.dataDir}/pack/full"
+              # The pack alone is NOT a runnable model: the engine insists on
+              # the original GGUF shards next to it — --native (shard 1, the
+              # dense/native compute contract) and --ple-gguf (shard 2, the
+              # per-layer token-embedding table; help calls it "required").
+              # A missing required flag is exit 2, exactly the silent
+              # llama-swap failure this once caused.
+              "--native"
+              "${s.nativeGguf}"
+              "--ple-gguf"
+              "${s.pleGguf}"
+              # The expert routing profile is a data file that ships IN THE
+              # SOURCE TREE (terminal/data/), so it comes from the store; and
+              # these three are what setup.py's own run-config writes — kept
+              # identical so the llama-swap engine and `strata launch` behave
+              # the same (--prefill auto needs --native).
+              "--expert-profile"
+              "${strata-src}/terminal/data/expert-profile.bin"
+              "--expert-cache"
+              "auto"
+              "--prefill"
+              "auto"
+            ]
+            ++ s.engineArgs
+          )
+        }
       }
       JSON
       # the boot-time tokenizer extraction may still be running on first boot;

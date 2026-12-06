@@ -300,23 +300,43 @@
     # (llama-swap/helpers.nix); llama-swap profiles it as a `cmd` kind and the
     # capacity router swaps it against the other full-card models.
     # Needs a one-time data step before it can serve (the profile is healthy at
-    # /health via --lazy but fails the load without the pack):
-    #   git clone --depth 1 https://github.com/Niko1221/Strata
-    #   Strata/terminal/setup.py --yes --no-start \
-    #     --family qwen --model IQ3_XXS --data-dir /var/lib/llm-models/strata
-    # (any pack tier works; --mmap-experts below is the safe pick for 31 GiB
-    # RAM — the main packs want 34-50 GiB pinned otherwise. Drop it for a
-    # bigger box or a coder-tier pack.)
+    # /health via --lazy but the engine exits 2 without the pack):
+    #   git clone https://github.com/Niko1221/Strata && cd Strata
+    #   ./setup.sh --yes --no-start --family qwen --model IQ3_XXS --data-dir ~/strata-models
+    # (setup.sh is the NixOS path — it builds terminal/.venv via uv; plain
+    # `uv run terminal/setup.py` dies on PEP 668. setup.py REFUSES a --data-dir
+    # under /var/lib, so the data lands in $HOME and is moved by hand — strata
+    # reads it through symlinks either way. The llama-swap profile expects:
+    #   /var/lib/llm-models/strata/pack/full/   <- ~/strata-models/packs/<size>/
+    #   /var/lib/llm-models/strata/models/*.gguf  <- ~/strata-models/models/*/*.gguf
+    # the engine demands the ORIGINAL GGUF shards at runtime (--native,
+    # --ple-gguf: the pack is an expert/dense repack, not a full model).
     # Tokenizer: extracted from the tiered model's GGUF at boot (same family,
     # quant-independent), service strata-tokenizer-<id>.
+    # --mmap-experts is the safe pick for 31 GiB RAM — the main packs want
+    # 34-50 GiB pinned otherwise. --kv int8/--spec/--pool-workers mirror what
+    # setup.py's own run-config writes on this box, so the llama-swap engine
+    # and `strata launch` start identically.
     "Qwen3.8-Flash-Next-Strata" = strataModel {
       name = "STRATA Qwen3.8 Flash Next";
       quant = "strata pack (RAM/SSD tiered)";
       tags = [ "qwen3.8-flash" ];
       dataDir = "/var/lib/llm-models/strata";
+      nativeGguf = "/var/lib/llm-models/strata/models/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf";
+      pleGguf = "/var/lib/llm-models/strata/models/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf";
       # reuse the tiered model's copy: the tokenizer only reads GGUF metadata
       modelGguf = "/var/lib/llm-models/flash-next/flash-next.gguf";
-      strataArgs = [ "--mmap-experts" ];
+      strataArgs = [
+        "--mmap-experts"
+        "--kv"
+        "int8"
+        "--spec"
+        "4"
+        "--spec-min-p"
+        "0.5"
+        "--pool-workers"
+        "13"
+      ];
     };
 
     # ---- Qwen4-35B-A3B (qwen4exp hybrid) -------------------------------------

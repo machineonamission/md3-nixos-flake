@@ -273,6 +273,11 @@ let
   # The weights are NOT nix-managed: Strata's setup.py downloads a pack into
   # `dataDir` (models.nix documents the exact one-time command for this box).
   #   dataDir         — where setup.py --data-dir put the pack (pack/full/...)
+  #   nativeGguf      — the model's first GGUF shard, read at RUNTIME by the
+  #                     engine (--native: the dense/native compute contract);
+  #                     the pack alone is not a runnable model
+  #   pleGguf         — the second GGUF shard (--ple-gguf, the per-layer
+  #                     token-embedding table; a required engine flag)
   #   modelGguf       — a GGUF of the same family, read at RUNTIME (a boot
   #                     service) to extract tokenizer + chat template
   #   tokenizerDir    — where that extraction lands (default under dataDir)
@@ -285,6 +290,8 @@ let
       name,
       quant,
       dataDir,
+      nativeGguf,
+      pleGguf,
       modelGguf,
       tokenizerDir ? "${dataDir}/tokenizer",
       ctx ? 131072,
@@ -317,6 +324,8 @@ let
         name
         quant
         dataDir
+        nativeGguf
+        pleGguf
         modelGguf
         tokenizerDir
         ctx
