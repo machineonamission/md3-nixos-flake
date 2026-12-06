@@ -458,7 +458,9 @@ let
   # The numbers OpenCode is told about a tiered model (presets.nix tieredModel) are
   # copies of the fork's serve.sh, since the tablet builds the OpenCode config without
   # the fork. Read them back from launch/<forkDir>/serve.sh here and fail the build
-  # when they differ.
+  # when they differ. ctx is the exception: the `tiered` profile below appends its
+  # own -c, which wins over serve.sh's (last flag wins), so presets.nix owns the
+  # context window and serve.sh's CTX only governs running the fork standalone.
   checkServeSh =
     s:
     let
@@ -483,7 +485,6 @@ let
       );
       answer = grab "export MOE_THINK_ANSWER=([0-9]+).*";
       actual = {
-        ctx = lib.toInt (one "CTX=([0-9]+)" "CTX=");
         maxOutput = lib.toInt (one ".* -n ([0-9]+) .*" "-n on the exec line");
         effortCaps = lib.mapAttrs (_: lib.toInt) (removeAttrs budgets [ "max" ]);
         maxPct = lib.toInt (lib.removeSuffix "%" budgets.max);
@@ -515,6 +516,11 @@ let
           "--port \${PORT}"
         ]
         ++ lib.optional (s.cacheRamMiB != null) "--cache-ram ${toString s.cacheRamMiB} --cache-idle-slots"
+        # the context window is ours, not serve.sh's: the fork's CTX is the
+        # standalone fallback, and this trailing -c (appended via "$@") wins.
+        # Presets.nix is the source of truth; the window is pay-as-you-go (KV
+        # lending), so a big one is free until the session actually fills it.
+        ++ [ "-c ${toString s.ctx}" ]
         ++ [ logFlags ] # serve.sh appends "$@" after its own flags, so these win
         ++ s.args
       );

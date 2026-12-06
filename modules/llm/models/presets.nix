@@ -188,8 +188,15 @@ let
       quant,
       files,
       forkDir ? "Qwen3.8-Flash-Next",
-      # serve.sh: CTX
-      ctx ? 163840,
+      # the context window. NOT serve.sh's CTX: the `tiered` profile (llama-swap/
+      # helpers.nix) appends its own -c, which wins over serve.sh's — this value
+      # is the source of truth on NixOS (serve.sh's CTX only governs running the
+      # fork standalone). The window is pay-as-you-go (KV lending: the unused
+      # tail is lent to expert slots), so 256k costs nothing until a session
+      # actually uses it; only tokens in the session cost VRAM (~14 KiB/token
+      # q8_0). Watch pinned host RAM if the fork's buffers start scaling with -c
+      # (2026-11-27/28 OOM history: CLAUDE.md, "Context" + "Memory" notes).
+      ctx ? 262144,
       # serve.sh: -n. OpenCode's limit.output; OpenCode sizes max_tokens = min(this,
       # room left) and the server also caps output to the context left. Not SERVE.md's
       # example 32000: that is exactly xhigh's cap + answer, so any trim cut xhigh.
@@ -237,10 +244,11 @@ let
       # OpenCode's native compaction point (compaction.buffer = 0: a last resort, DCP
       # compresses long before). serve.sh keeps MOE_THINK_ROOM_ERROR on, so a request
       # whose effort no longer fits gets the server's context-overflow error, and
-      # OpenCode compacts right then (2026-11-27 log: a 133k session at xhigh,
-      # 133398 + 20000 + 12000 > 163840): xhigh from ~131k, high from ~139k. This
-      # limit is the backstop for the cheaper efforts, which still fit past that:
-      # ctx - (largest cap / 2 + answer) = 163840 - 22000 = 141840.
+      # OpenCode compacts right then: xhigh from ~ctx-32000 (at 262144: ~230k),
+      # high from ~ctx-22000 (~240k); at the old 163840 window that was 131k/139k
+      # (2026-11-27 log: a 133k session at xhigh, 133398 + 20000 + 12000 > 163840).
+      # This limit is the backstop for the cheaper efforts, which still fit past
+      # that: ctx - (largest cap / 2 + answer) = 262144 - 22000 = 240144.
       # The fork's near-limit tolerance (10 %, server-context.cpp refuse()) keeps
       # OpenCode's shrinking max_tokens from tripping the invalid-request error there.
       # DCP's nudges (opencode/dcp.nix) are relative to the same inputLimit.

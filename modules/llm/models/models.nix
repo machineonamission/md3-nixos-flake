@@ -258,8 +258,12 @@
       #     no decode change (26 risks RAM pressure on 31 GB).
       # Left out on purpose: env.MOE_DYN_BOOST = "2.0" gave 96-100 t/s (~+16%) but
       # ~+16% mean KLD on code (the fork's KL data), so serve.sh's 1.5 stays.
-      # ctx 262144 (the GGUF's native length) was tried 2026-11-27 and backed out with
-      # the OOM fixes (system/memory.nix): the fork's pinned host buffers scale with -c.
+      # ctx: 262144 is the default now (presets.nix; the window is pay-as-you-go
+      # via KV lending, and Nix injects -c so the fork's own CTX is not involved).
+      # First attempt at 262144 (2026-11-27) was backed out with the OOM fixes
+      # (CLAUDE.md "Context"/"Memory" notes): the fork's pinned host buffers can
+      # scale with -c. If RAM fragments again, set ctx lower HERE — nothing in
+      # the fork needs to change.
       cpus = "0-15";
       # parked OpenCode sessions in host RAM instead of re-prefilled: 6 GiB (~3-4
       # sessions of 90k), was 8. serve.sh alone: -cram 2048, no --cache-idle-slots.
@@ -352,9 +356,11 @@
     # nextn_predict_layers=1) is merged INTO the run file at build time — the
     # wrapper's model names stay the ones serve.sh hardcodes (UD-Q4_K_XL-run /
     # -00002-of-00002), the sources are the VAL-APEX files below. serve.sh
-    # numbers (CTX 163840, -n 131072, effort budgets, 12000 answer room) are the
-    # presets' defaults, so checkServeSh passes and the template's effort map
-    # (medium→high, max→xhigh) keeps the default list.
+    # numbers (-n 131072, effort budgets, 12000 answer room) are the presets'
+    # defaults, so checkServeSh passes; the context window comes from the presets'
+    # ctx (262144, injected as a trailing -c — serve.sh's own CTX is a standalone
+    # fallback), and the template's effort map (medium→high, max→xhigh) keeps the
+    # default list.
     # No cacheRamMiB (unlike Flash Next): serve.sh streams all the expert
     # weights through the page cache on long prompts, so RAM is page-cache fuel,
     # not prompt-parking room; serve.sh's own -cram 2048 stays.

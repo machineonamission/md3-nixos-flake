@@ -168,9 +168,11 @@ degenerate model, it also started echoing DCP's `@N@` ids / `<dcp-system-reminde
 appends to the model's own assistant messages). The raw output was valid. Diagnose such loops by
 replaying the session (OpenCode's ~/.local/share/opencode/opencode.db, tables session_message/
 session_part) with `logprobs: true` to see the raw text before the parser.
-Context: serve.sh's CTX 163840 (the GGUF supports 262144,
-tried and backed out 2026-11-28 with the OOM fixes in system/memory.nix: pinned host
-buffers scale with -c). KV lending makes the window pay-as-you-go: only tokens in the
+Context: 262144 since 2026-12-06, set in presets.nix (tieredModel
+ctx) — Nix appends its own -c to serve.sh, which wins (last flag wins), so the fork's
+CTX 163840 is only its standalone default. The first 262144 try (2026-11-27/28) was
+backed out with the OOM fixes in system/memory.nix: pinned host buffers scale with -c;
+if that returns, lower ctx in presets.nix, no fork change needed. KV lending makes the window pay-as-you-go: only tokens in the
 session cost expert-cache VRAM (~14 KiB/token q8_0). Live decode 2026-11-27: ~62 t/s at
 80-120k, ~55 at 120-140k. `cacheRamMiB` 6144 in models.nix.
 Memory: 2026-11-28 global OOMs with swap free were order-3 allocations failing on RAM
