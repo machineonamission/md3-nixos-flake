@@ -41,6 +41,18 @@ let
     # and its buildPhase cd's into cargoRoot *relatively* — setting it would
     # double the path and fail.
     cargoHash = "sha256-12aJFPJ0XUQ/fANAt75Uh0HfQtR5s7xPN6HEHMfaAvs=";
+    # Upstream strips LD_LIBRARY_PATH from the de-rooted scan child's env
+    # (burnerd/src/scan.rs CHILD_ENV_REMOVE) so Flatpak/bwrap dynamic-loader
+    # state can't leak into the worker. On NixOS that variable is how the
+    # runtime finds shared libraries at all (the unit sets it to the vulkan
+    # loader + driver dir), so the Q2RTX ldd preflight fails without it.
+    # Drop just that entry; everything else in the strip list stays.
+    postPatch = ''
+      sed -i '/^    "LD_LIBRARY_PATH",$/d' src/scan.rs
+      # fail loudly if upstream ever moves/reformats this strip list
+      grep -q '"FLATPAK_ID",' src/scan.rs
+      ! grep -q '"LD_LIBRARY_PATH",' src/scan.rs
+    '';
     doCheck = false;
     meta = {
       description = "PenguinBurner privileged GPU tuning daemon";
