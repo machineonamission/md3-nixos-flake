@@ -119,6 +119,13 @@ let
       share=$out/share/ruby-serve
       mkdir -p $share/models $share/launch/${s.forkDir} $out/bin
       install -m755 ${fork}/serve.sh $share/launch/${s.forkDir}/serve.sh
+      # The Qwen4 launcher predates the Flash-Next one's LLAMA_SERVER override
+      # and hardcodes SRV, so it would exec a nonexistent $ROOT/build/. Give
+      # the hardcoded form the same override (guarded: Flash-Next's line is
+      # already the override form, so only the hardcoded one matches).
+      ${lib.optionalString (lib.hasInfix "SRV=\"$ROOT/build/bin/llama-server\"" (builtins.readFile "${fork}/serve.sh")) ''
+        substituteInPlace $share/launch/${s.forkDir}/serve.sh --replace-fail ${lib.escapeShellArg ''SRV="$ROOT/build/bin/llama-server"''} ${lib.escapeShellArg ''SRV="''${LLAMA_SERVER:-$ROOT/build/bin/llama-server}"''}
+      ''}
       ln -s ${fork}/chat_template.jinja $share/launch/${s.forkDir}/chat_template.jinja
       ${lib.optionalString (lib.pathExists (
         fork + "/expert-pins.txt"
