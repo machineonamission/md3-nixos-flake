@@ -221,8 +221,9 @@ let
         "max"
       ],
       tags ? [ ],
-      # Local overrides on top of serve.sh, all off by default:
-      #   env  — exported right before serve.sh's final exec (the later export wins)
+      # Local overrides on top of serve.sh:
+      #   env  — exported right before serve.sh's final exec (the later export
+      #          wins; merged over the preset defaults below)
       #   args — extra llama-server flags (serve.sh appends "$@"; the last one wins)
       #   cpus — taskset CPU list for the whole server
       #   cacheRamMiB — --cache-ram + --cache-idle-slots (park idle sessions in RAM)
@@ -235,10 +236,14 @@ let
       # headroom before native compaction, while sessions are kept around the size
       # that decodes fast (KV lending: every token in the session costs expert-cache
       # VRAM; measured ~62 t/s at 80-120k, ~55 at 120-140k). null = DCP's % defaults.
-      compressAt ? null /*{
-        min = 70000;
-        max = 113000;
-      }*/,
+      compressAt ? null
+      /*
+        {
+          min = 70000;
+          max = 113000;
+        }
+      */
+      ,
     }:
     let
       # OpenCode's native compaction point (compaction.buffer = 0: a last resort, DCP
@@ -274,11 +279,24 @@ let
         effort
         efforts
         tags
-        env
         args
         cpus
         cacheRamMiB
         ;
+      # Direct stores into GPU memory (fork SERVE.md §Direct stores): expert-
+      # cache slot buffers are CPU-mapped and the uploader stores weights into
+      # them directly instead of staging in pinned memory and copying (~105 ->
+      # ~83 us per upload; exact output, time/token measured neutral). serve.sh
+      # ships this off out of caution about fragmented-VRAM slow mappings, but
+      # MOE_RM_PIECES (default on, and GGML_CUDA_RM_MAP is compiled in for our
+      # x86-64 Linux builds) fixes that case; a failed mapping falls back
+      # automatically. MOE_DYN_VK_PROBE stays off: a no-op safety net since
+      # MOE_RM_PIECES that once cost ~3% decode on Flash-Next. Per-model env
+      # overrides this.
+      env = {
+        MOE_DYN_VK = "3";
+      }
+      // env;
     };
 
   # strataModel — a model served by Strata (https://github.com/Niko1221/Strata),

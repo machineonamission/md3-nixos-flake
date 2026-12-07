@@ -282,16 +282,6 @@
       # SERVE.md suggestion to zero it predates the fork's 2026-11-28 margin
       # refinement and would suppress that path.
       env.MOE_THINK_CHAIN_OPENAI = "1";
-      # Direct stores into GPU memory (SERVE.md §Direct stores): expert-cache
-      # slot buffers are CPU-mapped and the uploader stores weights into them
-      # directly instead of staging + copying (~105 -> ~83 us per upload; time
-      # per token measured neutral). serve.sh ships this off; MOE_LA_ARENA=1 and
-      # MOE_RM_PIECES are already on there and need no override. Rationale for
-      # enabling: exact output, fewer copies, and MOE_RM_PIECES (on by default)
-      # fixes the fragmented-VRAM slow-mapping case that kept serve.sh cautious.
-      # Fallback is automatic if a mapping fails. MOE_DYN_VK_PROBE left off:
-      # since MOE_RM_PIECES it finds nothing and once cost ~3% on this model.
-      env.MOE_DYN_VK = "3";
       # Vision: unsloth's Flash-Next mmproj (qwen3vl_merger, projection dim 2560 = the
       # model's embedding; the 27B mmproj files are 5120 and do not fit). serve.sh turns
       # images on (2048 tokens each) when models/mmproj-F16.gguf exists.
