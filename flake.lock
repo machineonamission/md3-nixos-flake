@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796401240,
-        "narHash": "sha256-glxniXYcE4w6t5i0SSfl2iRT1iNcT6n4J52KEZayFDA=",
+        "lastModified": 1796531898,
+        "narHash": "sha256-qbubcicmDsxsUVthUv5WFdfAdWdFfyQmlPjSkFQ4MZs=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "d1cf0f656eb69a0d2806b8ca8c58eeaabb71de7c",
+        "rev": "f06f91ad43ac40f9919a32d671feff3777260870",
         "type": "github"
       },
       "original": {
@@ -23,11 +23,11 @@
     "llama-cpp": {
       "flake": false,
       "locked": {
-        "lastModified": 1796172834,
-        "narHash": "sha256-ZjRPswRXDHx2EqcMQjBH1EHQ0RlGJ/62znq3DMZLVP0=",
+        "lastModified": 1796596915,
+        "narHash": "sha256-5aA7n22Qak9wtCN4FzJRxnjgt+z47q94BsXES5/HYmQ=",
         "owner": "ggml-org",
         "repo": "llama.cpp",
-        "rev": "08dc1cea9e96f2f6fab5ba0dcb29d5f2b802090d",
+        "rev": "56354d960f6da37d0de1d52f3cc5254b24298423",
         "type": "github"
       },
       "original": {
@@ -39,16 +39,16 @@
     "llama-cpp-ruby": {
       "flake": false,
       "locked": {
-        "lastModified": 1796596001,
-        "narHash": "sha256-vyLxsinxtRlmYIqEUN7b8ncMimReIcve5b23IwD3QbI=",
-        "ref": "nix-compat",
-        "rev": "031bbd5e3cd9033fe5d580dca2d38a0a0ddf3687",
-        "revCount": 13052,
+        "lastModified": 1796602157,
+        "narHash": "sha256-+B2aCTLwqafYc6BppzqBKsxtDw4854ehYUpgYn68tO4=",
+        "ref": "main",
+        "rev": "f01648297c202f9e5360134393470a88ce11c3e2",
+        "revCount": 13057,
         "type": "git",
         "url": "file:///home/melody/Projects/ruby-llamacppfork"
       },
       "original": {
-        "ref": "nix-compat",
+        "ref": "main",
         "type": "git",
         "url": "file:///home/melody/Projects/ruby-llamacppfork"
       }
@@ -106,16 +106,16 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796254840,
-        "narHash": "sha256-EmFXHFviCxOLNTcOCof6dlLUsSCjni2cu1Ecf21TR5g=",
+        "lastModified": 1796422993,
+        "narHash": "sha256-PnQXm5mhKi014TBzIMDoiueihZO8Sk7FoP2S3Vlqk44=",
         "owner": "anomalyco",
         "repo": "opencode",
-        "rev": "5b84793faccfc258d866080ae3d9bdc3586c6ae9",
+        "rev": "891bb1ba27226896e237752663fa4d9e5067ed1d",
         "type": "github"
       },
       "original": {
         "owner": "anomalyco",
-        "ref": "v2.4.4",
+        "ref": "v2.4.5",
         "repo": "opencode",
         "type": "github"
       }
@@ -123,11 +123,11 @@
     "opencode-llama": {
       "flake": false,
       "locked": {
-        "lastModified": 1796182925,
-        "narHash": "sha256-SMqVybnIBTP18qB5E73B/Wx0DOTcgNqK+hlndDhKk7A=",
+        "lastModified": 1796182994,
+        "narHash": "sha256-o30cXguto9BDSXxOFAK1GM+gKuVHkrUlFZoOZ9LEPxE=",
         "ref": "main",
-        "rev": "34c21a89f6ec7130a989224b4393e1bef12585dc",
-        "revCount": 6,
+        "rev": "719d38cf11b7d6699568b357bb100a0e04c8366f",
+        "revCount": 7,
         "type": "git",
         "url": "file:///home/melody/Projects/opencode-llama"
       },

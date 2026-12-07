@@ -19,7 +19,7 @@
     # No nixpkgs follows on purpose: upstream's node_modules FOD hash is only valid
     # for the Bun in its own pinned nixpkgs (anomalyco/opencode#59882).
     # Wired up in modules/llm/opencode/default.nix.
-    opencode.url = "github:anomalyco/opencode/v2.4.4";
+    opencode.url = "github:anomalyco/opencode/v2.4.5";
     llama-cpp = {
       url = "github:ggml-org/llama.cpp";
       flake = false;
@@ -31,7 +31,8 @@
     # HEAD. Bump: `nix flake update llama-cpp-ruby` (full CUDA rebuild).
     llama-cpp-ruby = {
       # url = "github:machineonamission/llama.cpp/nix-compat";
-      url = "git+file:///home/melody/Projects/ruby-llamacppfork?ref=nix-compat";
+      # 12-06: switch to "main" which tracks ruriww/llama.cpp (upstream), nix compat changes got merged!
+      url = "git+file:///home/melody/Projects/ruby-llamacppfork?ref=main";
       flake = false;
     };
     # OpenCode plugin for live llama-swap model discovery (limits, caps,
