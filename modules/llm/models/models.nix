@@ -346,6 +346,7 @@ in
       }
     );    
     
+
     "Qwen3.8-Flash-Next-Tiered" = tieredModel (
       flashNextTieredArgs
       // {
@@ -394,6 +395,68 @@ in
       modelGguf = "/var/lib/llm-models/flash-next/flash-next.gguf";
       strataArgs = [
         "--mmap-experts"
+        "--kv"
+        "int8"
+        "--spec"
+        "4"
+        "--spec-min-p"
+        "0.5"
+        "--pool-workers"
+        "13"
+      ];
+    };
+
+    # ---- Qwen3.8-Flash-Next NVFP4, served by Strata's NVFP4 runtime ----------
+    # NVIDIA's NVFP4 build of Flash Next (native 4-bit experts; the 5070 Ti is
+    # sm_120, so the FP4 tensor cores are real). Strata runs this format
+    # natively — the pinned input ships the engine kernels and the docs/NVFP4.md
+    # provisioning flow. Why not the other runtimes:
+    #   * ruby fork / stock llama.cpp: ModelOpt safetensors are not GGUF. The
+    #     conversion path exists upstream, but llama.cpp's GGUF would run
+    #     untiered here — the fork's tiering keys on its own layout,
+    #     ffn_{gate,up,down}_exps.t<k> tensors (src/models/qwen4exp.cpp), and a
+    #     plain NVFP4 GGUF has none. Streaming ~130 GB without the tiered
+    #     runtime is unusable on this box.
+    #   * vLLM: it is the only runtime that reads the nvidia checkpoint
+    #     directly, but it wants the whole model resident: ~133 GB weights vs
+    #     16 GB VRAM + 31 GiB RAM. It cannot run here at all.
+    # Strata is the designed home for this checkpoint: 4-bit experts in
+    # experts.bin (2.76 MB/expert, half the cache hit rate of i-quant but half
+    # the bytes), resident expert budget = RAM − 17 GiB (the pack's native
+    # format cannot use --mmap-experts), streamed from NVMe like the IQ3 pack
+    # above. Expect decode below the tiered rev4 coder (68 GB of NVFP4 experts
+    # > the IQ3 pack's); this entry is for the FP4-family quality comparison
+    # and Blackwell prefill, not to replace the main coder.
+    # Provisioning: scripts/provision-nvfp4-strata.sh — downloads a ready-made
+    # Strata pack (setup.sh, no local conversion; the nvidia safetensors repo is
+    # NOT needed for this path) and lays out this dataDir. The entry is inert
+    # until the pack exists. Images: setup downloads the picture reader with
+    # the pack, but the strata serve launcher has no mmproj wiring yet.
+    "Qwen3.8-Flash-Next-NVFP4-Strata" = strataModel {
+      name = "STRATA Qwen3.8 Flash Next (NVFP4)";
+      quant = "NVFP4 pack (4-bit experts, Strata repack)";
+      # no "moe" tag: direct-select only, like the Qwen4 tiered entry
+      tags = [ "qwen3.8-flash" ];
+      dataDir = "/var/lib/llm-models/strata-nvfp4";
+      # canonical names created by scripts/provision-nvfp4-strata.sh
+      nativeGguf = "/var/lib/llm-models/strata-nvfp4/dense.gguf";
+      pleGguf = "/var/lib/llm-models/strata-nvfp4/ple.gguf";
+      # fallback source for the boot tokenizer extraction (same family, quant-
+      # independent); provisioning copies the pack's own tokenizer to
+      # dataDir/tokenizer, so the extraction normally never runs
+      modelGguf = "/var/lib/llm-models/flash-next/flash-next.gguf";
+      strataArgs = [
+        # the NVFP4 run line from Strata docs/NVFP4.md: dense weights from the
+        # pack's own GGUF, MTP head from the pack, NVFP4 experts budgeted to
+        # fit RAM (31 GiB − 17, the setup.py formula on this box). The
+        # launcher's own --native/--ple-gguf/--expert-profile/--expert-cache
+        # auto/--prefill auto complete the line.
+        "--native-dense-gguf"
+        "/var/lib/llm-models/strata-nvfp4/dense.gguf"
+        "--mtp"
+        "/var/lib/llm-models/strata-nvfp4/mtp"
+        "--resident-budget-gib"
+        "14"
         "--kv"
         "int8"
         "--spec"
