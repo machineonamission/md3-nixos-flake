@@ -132,4 +132,18 @@ in
       };
     };
   };
+  strata = {
+    name = "strata";
+    package = "@opencode/ai/providers/openai-compatible";
+    settings = {
+      baseURL = "http://${host}:8080/v1";
+      apiKey = "strata-local";
+      modelsDiscovery = {
+        enabled = true;
+        modelInfoFormat = "models.dev";
+        smartModelName = true;
+      };
+    };
+  
+  };
 }
