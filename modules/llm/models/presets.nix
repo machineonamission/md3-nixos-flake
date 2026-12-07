@@ -235,10 +235,10 @@ let
       # headroom before native compaction, while sessions are kept around the size
       # that decodes fast (KV lending: every token in the session costs expert-cache
       # VRAM; measured ~62 t/s at 80-120k, ~55 at 120-140k). null = DCP's % defaults.
-      compressAt ? {
+      compressAt ? null /*{
         min = 70000;
         max = 113000;
-      },
+      }*/,
     }:
     let
       # OpenCode's native compaction point (compaction.buffer = 0: a last resort, DCP
