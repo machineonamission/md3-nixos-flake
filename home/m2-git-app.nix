@@ -4,8 +4,9 @@
 #
 # Installs:
 #   * git-credential-m2app — git credential helper. Mints repo-scoped
-#     installation tokens on demand. Only answers for github.com remotes in
-#     repos that set `git config m2.appauth true`.
+#     installation tokens on demand. Only answers inside OpenCode-spawned
+#     shells (M2_AGENT=1, exported by the wrapped opencode binary — see
+#     modules/llm/opencode/default.nix), so Melody's own pushes never touch it.
 #   * m2gh — gh CLI wrapper authenticated as the app (GH_TOKEN injection).
 #
 # App private key: ~/.config/m2-git/identity.pem, mode 0600, created by hand.
@@ -50,7 +51,7 @@ in
     #   1. ""       — reset: ignore any inherited helper (e.g. a global
     #                 `credential.helper = store`, which would serve stale
     #                 plaintext tokens ahead of everything else).
-    #   2. app      — M2 GitHub App, only where `m2.appauth = true` is set.
+    #   2. app      — M2 GitHub App, only inside OpenCode shells (M2_AGENT=1).
     #   3. gh       — Melody's personal gh keyring, for her own pushes.
     # The trailing space after a `!command` is required by git config syntax.
     credential."https://github.com".helper = [
@@ -58,8 +59,9 @@ in
       "!${gitCredentialM2app}/bin/git-credential-m2app "
       "!${pkgs.lib.getExe pkgs.gh} auth git-credential"
     ];
-    # Refuse commits with no explicit identity (system config still supplies
-    # Melody's; M² and Claude set per-repo identities).
+    # Refuse commits with no explicit identity (system config supplies
+    # Melody's; the wrapped opencode binary supplies M²'s via GIT_CONFIG_*
+    # env — see modules/llm/opencode/default.nix; Claude Code sets its own).
     user.useConfigOnly = true;
   };
 }
