@@ -19,6 +19,63 @@
   voiceModel,
   audioModel,
 }:
+let
+  # Shared spec of the two Qwen3.8-Flash-Next-Tiered entries in the vram group
+  # (default + bit-exact). Tuning history lives with it; the entries in vram
+  # only differ in the switches SERVE.md lists under "Settings that change outputs".
+  flashNextTieredArgs = {
+    name = "RUBY TIERED Qwen3.8 Flash Next FORK";
+    quant = "rev4_rbf_m48_a8_a1u7x64 (trellis tiers)";
+    tags = [ "qwen3.8-flash" ];
+    # serve.sh as the fork ships it, plus local speed-only tuning (no quality
+    # effect), measured 2026-11-27 on the 5070 Ti / i7-14700K box (saver mode,
+    # decode t/s over 6 prompts; run-to-run noise ~8%; stock serve.sh = 82-89):
+    #   cpus 0-15 (P-cores, taskset), -t 8: ~90 (-t 6: 73, -t 12: 80)
+    #   --spec-draft-n-max 3: 52 (much slower); MOE_PREFILL_RING_CACHE_GB 14/22/26:
+    #     no decode change (26 risks RAM pressure on 31 GB).
+    # Left out on purpose: env.MOE_DYN_BOOST = "2.0" gave 96-100 t/s (~+16%) but
+    # ~+16% mean KLD on code (the fork's KL data), so serve.sh's 1.5 stays.
+    # ctx: 262144 is the default now (presets.nix; the window is pay-as-you-go
+    # via KV lending, and Nix injects -c so the fork's own CTX is not involved).
+    # First attempt at 262144 (2026-11-27) was backed out with the OOM fixes
+    # (CLAUDE.md "Context"/"Memory" notes): the fork's pinned host buffers can
+    # scale with -c. If RAM fragments again, set ctx lower HERE — nothing in
+    # the fork needs to change.
+    cpus = "0-15";
+    # parked OpenCode sessions in host RAM instead of re-prefilled: 6 GiB (~3-4
+    # sessions of 90k), was 8. serve.sh alone: -cram 2048, no --cache-idle-slots.
+    cacheRamMiB = 6144;
+    # `max` effort: chunked thinking on the OpenAI endpoint (SERVE.md §max).
+    # Installed opencode is v2.4.4+5b84793, whose runner (packages/core/src/
+    # session/runner/llm.ts) continues a `length` stop twice before failing the
+    # turn — exactly the "continues, twice" condition the fork gates on, so the
+    # chain is safe. Without this, `max` thinks only as much as fits one
+    # response. No compatibility/reasoningField needed: v2.4.4's openai-chat
+    # protocol records the `reasoning_content` field it sees in the stream and
+    # replays assistant reasoning into the same field automatically (the
+    # SERVE.md `interleaved` snippet was for ≤1.19.6 configs). MOE_THINK_ROOM_ERROR
+    # stays at its default 1 on purpose (see presets.nix): the near-room-edge
+    # EXCEED_CONTEXT_SIZE error is what makes OpenCode compact in place; the
+    # SERVE.md suggestion to zero it predates the fork's 2026-11-28 margin
+    # refinement and would suppress that path.
+    env.MOE_THINK_CHAIN_OPENAI = "1";
+    # Vision: unsloth's Flash-Next mmproj (qwen3vl_merger, projection dim 2560 = the
+    # model's embedding; the 27B mmproj files are 5120 and do not fit). serve.sh turns
+    # images on (2048 tokens each) when models/mmproj-F16.gguf exists.
+    image = true;
+    # keys = the exact names serve.sh opens under models/ (its MODEL /
+    # MTP_SIDECAR / MMPROJ lines)
+    files = {
+      "flash-next.gguf" = "/var/lib/llm-models/flash-next/flash-next.gguf"; # rev4_rbf_m48_a8_a1u7x64.gguf
+      "flash-next-mtp.gguf" = "/var/lib/llm-models/flash-next/flash-next-mtp.gguf"; # mtp-i2trn-t0.gguf
+      "mmproj-F16.gguf" = {
+        hf = "unsloth/Qwen3.8-Flash-Next-GGUF";
+        file = "mmproj-F16.gguf";
+        hash = "sha256-H3t/C5hM8GXGBDYMKcgJg2LtYbKQ2w/xLG82C7GoqYA=";
+      };
+    };
+  };
+in
 {
   # CPU-only models (claim no VRAM, so they never evict anything). Only the HA
   # voice fallback lives here; see the `voice` selector in profiles.nix.
@@ -245,59 +302,36 @@
     # streamed from the NVMe around a VRAM expert cache. `files` takes paths
     # (used in place) or { url; hash; } / { hf; file; hash; } (fetched into the
     # store), see presets.nix tieredModel. Local files live in /var/lib/llm-models
-    # because the llama-swap service can't read /home.
-    "Qwen3.8-Flash-Next-Tiered" = tieredModel {
-      name = "RUBY TIERED Qwen3.8 Flash Next FORK";
-      quant = "rev4_rbf_m48_a8_a1u7x64 (trellis tiers)";
-      tags = [ "qwen3.8-flash" ];
-      # serve.sh as the fork ships it, plus local speed-only tuning (no quality
-      # effect), measured 2026-11-27 on the 5070 Ti / i7-14700K box (saver mode,
-      # decode t/s over 6 prompts; run-to-run noise ~8%; stock serve.sh = 82-89):
-      #   cpus 0-15 (P-cores, taskset), -t 8: ~90 (-t 6: 73, -t 12: 80)
-      #   --spec-draft-n-max 3: 52 (much slower); MOE_PREFILL_RING_CACHE_GB 14/22/26:
-      #     no decode change (26 risks RAM pressure on 31 GB).
-      # Left out on purpose: env.MOE_DYN_BOOST = "2.0" gave 96-100 t/s (~+16%) but
-      # ~+16% mean KLD on code (the fork's KL data), so serve.sh's 1.5 stays.
-      # ctx: 262144 is the default now (presets.nix; the window is pay-as-you-go
-      # via KV lending, and Nix injects -c so the fork's own CTX is not involved).
-      # First attempt at 262144 (2026-11-27) was backed out with the OOM fixes
-      # (CLAUDE.md "Context"/"Memory" notes): the fork's pinned host buffers can
-      # scale with -c. If RAM fragments again, set ctx lower HERE — nothing in
-      # the fork needs to change.
-      cpus = "0-15";
-      # parked OpenCode sessions in host RAM instead of re-prefilled: 6 GiB (~3-4
-      # sessions of 90k), was 8. serve.sh alone: -cram 2048, no --cache-idle-slots.
-      cacheRamMiB = 6144;
-      # `max` effort: chunked thinking on the OpenAI endpoint (SERVE.md §max).
-      # Installed opencode is v2.4.4+5b84793, whose runner (packages/core/src/
-      # session/runner/llm.ts) continues a `length` stop twice before failing the
-      # turn — exactly the "continues, twice" condition the fork gates on, so the
-      # chain is safe. Without this, `max` thinks only as much as fits one
-      # response. No compatibility/reasoningField needed: v2.4.4's openai-chat
-      # protocol records the `reasoning_content` field it sees in the stream and
-      # replays assistant reasoning into the same field automatically (the
-      # SERVE.md `interleaved` snippet was for ≤1.19.6 configs). MOE_THINK_ROOM_ERROR
-      # stays at its default 1 on purpose (see presets.nix): the near-room-edge
-      # EXCEED_CONTEXT_SIZE error is what makes OpenCode compact in place; the
-      # SERVE.md suggestion to zero it predates the fork's 2026-11-28 margin
-      # refinement and would suppress that path.
-      env.MOE_THINK_CHAIN_OPENAI = "1";
-      # Vision: unsloth's Flash-Next mmproj (qwen3vl_merger, projection dim 2560 = the
-      # model's embedding; the 27B mmproj files are 5120 and do not fit). serve.sh turns
-      # images on (2048 tokens each) when models/mmproj-F16.gguf exists.
-      image = true;
-      # keys = the exact names serve.sh opens under models/ (its MODEL /
-      # MTP_SIDECAR / MMPROJ lines)
-      files = {
-        "flash-next.gguf" = "/var/lib/llm-models/flash-next/flash-next.gguf"; # rev4_rbf_m48_a8_a1u7x64.gguf
-        "flash-next-mtp.gguf" = "/var/lib/llm-models/flash-next/flash-next-mtp.gguf"; # mtp-i2trn-t0.gguf
-        "mmproj-F16.gguf" = {
-          hf = "unsloth/Qwen3.8-Flash-Next-GGUF";
-          file = "mmproj-F16.gguf";
-          hash = "sha256-H3t/C5hM8GXGBDYMKcgJg2LtYbKQ2w/xLG82C7GoqYA=";
+    # because the llama-swap service can't read /home. The spec (and its tuning
+    # history) is the flashNextTieredArgs binding at the top of this file.
+    "Qwen3.8-Flash-Next-Tiered" = tieredModel flashNextTieredArgs;
+
+    # Bit-exact mode: the same model, weights, MTP block, template and serve.sh,
+    # with every knob SERVE.md lists under "Settings that change outputs" backed
+    # off to the binary's exact default (defaults verified in the fork source):
+    #   MOE_DYN_BOOST / MOE_DYN_BOOST_THINK = 1    cache-preferred expert routing off — the model's own routing
+    #   MOE_PREFILL_K = 0 / MOE_HOT_BOOST_PREFILL = 1  prompt batches route their own 10 experts, no GPU boost
+    #   MOE_TOPK_NOSORT / MOE_IDX_MMA = 0          indexer top-k sorted again, fp32 (not half-precision MMA) scoring
+    #   MOE_GDN_EXT_CPW = 1 / MOE_JF_HC_FAST = 0   DeltaNet + hyper-connection kernels in their bit-exact layouts
+    # Costs decode: SERVE.md's table puts boost 1.0 at ~-33% vs the 1.5 default
+    # (rust arm; general arm within ±10% run noise), the exact-path kernels a
+    # further few %. MOE_DYN_VK=3 (presets.nix) is exact, so it stays on.
+    "Qwen3.8-Flash-Next-Tiered-Exact" = tieredModel (
+      flashNextTieredArgs
+      // {
+        name = "RUBY TIERED Qwen3.8 Flash Next FORK (bit-exact)";
+        env = flashNextTieredArgs.env // {
+          MOE_DYN_BOOST = "1";
+          MOE_DYN_BOOST_THINK = "1";
+          MOE_PREFILL_K = "0";
+          MOE_HOT_BOOST_PREFILL = "1";
+          MOE_TOPK_NOSORT = "0";
+          MOE_IDX_MMA = "0";
+          MOE_GDN_EXT_CPW = "1";
+          MOE_JF_HC_FAST = "0";
         };
-      };
-    };
+      }
+    );
 
     # ---- Strata runtime (https://github.com/Niko1221/Strata) -----------------
     # Same Flash-Next family as the tiered fork above, different runtime: Strata
