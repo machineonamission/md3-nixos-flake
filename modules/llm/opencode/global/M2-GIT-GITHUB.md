@@ -16,19 +16,23 @@ config), never from whose credentials pushed.
 | M² | `M²` | `364576921+m-machine-squared[bot]@users.noreply.github.com` (the app's bot account — GitHub links these commits to it, app avatar) |
 | Claude | `Claude` | `noreply@anthropic.com`, plus `Co-Authored-By: Claude <noreply@anthropic.com>` trailer (Claude Code's default — never rebrand it as M²) |
 
-- M² sets its identity as **local** config in every repo it works in (never
-  global, so Melody's default is never clobbered):
-  ```
-  git config user.name "M²"
-  git config user.email "364576921+m-machine-squared[bot]@users.noreply.github.com"
-  ```
+- **Never set `user.name`/`user.email` anywhere** — not global, not per-repo.
+  The wrapped `opencode` binary (`modules/llm/opencode/default.nix`) exports
+  `GIT_CONFIG_COUNT`/`GIT_CONFIG_KEY_*`/`GIT_CONFIG_VALUE_*` with M²'s identity
+  into every shell it spawns, which outranks all config files. Melody's own
+  shells never have it, so they stay hers. Setting it per-repo used to be the
+  scheme and it clobbered *her* CLI commits in those repos (fixed 2026-12-06).
+- Check what you'll commit as: `git config user.name` inside an OpenCode shell
+  must print `M²`. If it prints `Melody` (a context outside the wrapped
+  binary, e.g. root shells), set the identity per-command instead of on disk:
+  `GIT_AUTHOR_NAME="M²" GIT_AUTHOR_EMAIL=… GIT_COMMITTER_NAME="M²" GIT_COMMITTER_EMAIL=… git commit …`
 - NEVER use `machineonamission+machinesquared@gmail.com` as an author — that
   alias is still attached to the permanently-banned ghost user
   `m2-machine-squared`, so GitHub attributes such commits to the ban. Also no
   `machineonamission.me` emails. Never commit under Melody's identity; never
   let Claude commit under M²'s.
 - `user.useConfigOnly = true` is set — a commit with no explicit identity fails
-  loudly instead of guessing.
+  loudly instead of guessing (the env config counts as config).
 
 ## Auth: the M² GitHub App (`m-machine-squared`, id 6048344)
 
@@ -36,17 +40,14 @@ Everything M² does on GitHub authenticates as the app, NOT Melody's personal
 gh account. Two installations: `machineonamission` (user) and
 `Machine-Squared` (org), both "all repositories".
 
-- **Pushes**: `git push` — the `git-credential-m2app` credential helper
-  (installed by `home/m2-git-app.nix`) mints a repo-scoped installation token
-  (1 h) on demand and never writes it to persistent disk (tmpfs cache only).
-  The helper answers only for repos opted in with:
-  ```
-  git config m2.appauth true
-  ```
-  Set that once per repo when you first work in it (alongside the identity
-  config above). Without it the helper stays silent and the push would go
-  through Melody's gh keyring — which M² must NOT happen: opt in first, then
-  push.
+- **Pushes**: plain `git push`. The `git-credential-m2app` helper
+  (`home/m2-git-app.nix`) mints a repo-scoped installation token (1 h) on
+  demand, never writes it to persistent disk (tmpfs cache only), and answers
+  **only inside OpenCode-spawned shells** (marker env `M2_AGENT=1` from the
+  wrapped binary). Melody's terminals lack the marker → the chain falls
+  through to `gh auth git-credential`, so her CLI pushes are her own gh oauth.
+  No per-repo config is needed (the old `git config m2.appauth true` opt-in is
+  retired).
 - **API** (PRs, issues, repo creation, metadata): `m2gh` — same wrapper idea,
   injects an installation token into `GH_TOKEN`:
   ```
@@ -92,12 +93,17 @@ the gated step.
   above. The old `credential.helper = store` in `~/.gitconfig` and plaintext
   `~/.git-credentials` were removed 2026-12-03 (stale personal token was in
   there; backups in `/tmp/opencode/backups-2026-12-03/`).
+- `modules/llm/opencode/default.nix` `postFixup`: wraps the `opencode` binary
+  to export the M² git identity (`GIT_CONFIG_*`) + `M2_AGENT=1` into every
+  shell OpenCode spawns. This is the whole agent-identity mechanism.
 - `modules/programs/git.nix`: `/etc/gitconfig` (Melody) + `/etc/git-m2.conf`
   (M² identity available to root).
 
 ## Troubleshooting
 
-- Helper silent, push prompts for password → repo missing `m2.appauth true`.
+- Helper silent, push prompts for password → shell is not an OpenCode one
+  (`M2_AGENT` unset — by design for Melody's terminals) or the remote owner
+  isn't `machineonamission`/`Machine-Squared`.
 - `m2-app: cannot read app key` → `~/.config/m2-git/identity.pem` missing or
   unreadable; fix mode/path.
 - Token weirdness / revoked app → `rm -rf "$XDG_RUNTIME_DIR/m2-git-credential"`.

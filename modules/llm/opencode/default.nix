@@ -111,6 +111,30 @@ let
       postInstall = (old.postInstall or "") + ''
         install -Dm644 config.json $out/share/config.json
       '';
+      # M2 git-identity wrapper: every shell OpenCode spawns (agent tools,
+      # subagents, its terminals, `opencode serve`) carries M²'s git identity
+      # as highest-priority env config, so agent commits are authored M² while
+      # Melody's own shells (SSH, konsole — anything not spawned by opencode)
+      # stay Melody. GIT_CONFIG_* counts as config, so user.useConfigOnly is
+      # satisfied. M2_AGENT gates git-credential-m2app (home/m2-git-app.nix):
+      # app tokens for pushes from these shells, Melody's gh oauth elsewhere.
+      # NEVER set user.name/user.email per-repo instead — that made Melody's
+      # CLI commits in those repos M²'s (fixed 2026-12-06).
+      postFixup = ''
+                mv "$out/bin/opencode" "$out/bin/.opencode-launcher"
+                cat > "$out/bin/opencode" <<'EOF'
+        #!/bin/sh
+        export GIT_CONFIG_COUNT=2
+        export GIT_CONFIG_KEY_0=user.name
+        export GIT_CONFIG_VALUE_0='M²'
+        export GIT_CONFIG_KEY_1=user.email
+        export GIT_CONFIG_VALUE_1='364576921+m-machine-squared[bot]@users.noreply.github.com'
+        export M2_AGENT=1
+        exec @OUT@/bin/.opencode-launcher "$@"
+        EOF
+                sed -i "s|@OUT@|$out|" "$out/bin/opencode"
+                chmod +x "$out/bin/opencode"
+      '';
       passthru = old.passthru // {
         jsonschema.config = "${finalAttrs.finalPackage}/share/config.json";
       };
@@ -121,14 +145,26 @@ let
   # it in $OPENCODE_CLI_DIST, but packages/desktop/script/build.ts ignores that
   # and only looks in packages/cli/dist (prod channel: "build it first" error).
   # Stage the fixed CLI there too, same layout (<npm pkg name>/bin + package.json).
+  # Stage the RAW C launcher, not the M2 identity shim: electron-builder's
+  # afterPack (script/native-arch.ts) hard-rejects non-ELF payloads at
+  # resources/opencode-cli. The launcher still execs the real binary from the
+  # store; the identity env goes on the desktop bin wrapper below instead, so
+  # the Electron app (and every CLI/agent shell it spawns) still carries it.
   opencode-desktop =
     (opencodePkgs.opencode-desktop.override { inherit opencode; }).overrideAttrs
       (old: {
         preBuild = (old.preBuild or "") + ''
           cli_package=$(cd packages/desktop && bun -e 'import { getCurrentCli } from "./script/utils.ts"; console.log(getCurrentCli().package.replace("@opencode/", ""))')
           mkdir -p "packages/cli/dist/$cli_package/bin"
-          cp ${lib.getExe opencode} "packages/cli/dist/$cli_package/bin/opencode"
+          cp "${opencode}/bin/.opencode-launcher" "packages/cli/dist/$cli_package/bin/opencode"
           printf '{"version":"%s"}\n' "$OPENCODE_VERSION" > "packages/cli/dist/$cli_package/package.json"
+        '';
+        postFixup = (old.postFixup or "") + ''
+          # M2 git identity + M2_AGENT marker, same scheme as the CLI shim
+          # above: exported into the Electron process, inherited by the bundled
+          # CLI and every agent shell it spawns.
+          substituteInPlace "$out/bin/opencode-desktop" \
+            --replace-fail 'exec -a' 'export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=M² GIT_CONFIG_KEY_1=user.email GIT_CONFIG_VALUE_1=364576921+m-machine-squared[bot]@users.noreply.github.com M2_AGENT=1; exec -a'
         '';
       });
 in
