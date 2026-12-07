@@ -24,7 +24,7 @@ let
   # (default + bit-exact). Tuning history lives with it; the entries in vram
   # only differ in the switches SERVE.md lists under "Settings that change outputs".
   flashNextTieredArgs = {
-    name = "RUBY TIERED Qwen3.8 Flash Next FORK";
+    name = "RUBY-LLAMA Qwen3.8-Flash-Next (base args)";
     quant = "rev4_rbf_m48_a8_a1u7x64 (trellis tiers)";
     tags = [ "qwen3.8-flash" ];
     # serve.sh as the fork ships it, plus local speed-only tuning (no quality
@@ -304,7 +304,7 @@ in
     # store), see presets.nix tieredModel. Local files live in /var/lib/llm-models
     # because the llama-swap service can't read /home. The spec (and its tuning
     # history) is the flashNextTieredArgs binding at the top of this file.
-    "Qwen3.8-Flash-Next-Tiered" = tieredModel flashNextTieredArgs;
+    "Qwen3.8-Flash-Next-Tiered-Base" = tieredModel flashNextTieredArgs;
 
     # Bit-exact mode: the same model, weights, MTP block, template and serve.sh,
     # with every knob SERVE.md lists under "Settings that change outputs" backed
@@ -319,7 +319,7 @@ in
     "Qwen3.8-Flash-Next-Tiered-Exact" = tieredModel (
       flashNextTieredArgs
       // {
-        name = "RUBY TIERED Qwen3.8 Flash Next FORK (bit-exact)";
+        name = "RUBY-LLAMA Qwen3.8-Flash-Next (bit-exact)";
         env = flashNextTieredArgs.env // {
           MOE_DYN_BOOST = "1";
           MOE_DYN_BOOST_THINK = "1";
@@ -329,6 +329,17 @@ in
           MOE_IDX_MMA = "0";
           MOE_GDN_EXT_CPW = "1";
           MOE_JF_HC_FAST = "0";
+        };
+      }
+    );
+    
+    "Qwen3.8-Flash-Next-Tiered" = tieredModel (
+      flashNextTieredArgs
+      // {
+        name = "RUBY-LLAMA Qwen3.8-Flash-Next";
+        env = flashNextTieredArgs.env // {
+          MOE_DYN_BOOST = "1";
+          MOE_DYN_BOOST_THINK = "1.25";
         };
       }
     );
