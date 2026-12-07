@@ -333,10 +333,10 @@ in
       }
     );
     
-    "Qwen3.8-Flash-Next-Tiered" = tieredModel (
+    "Qwen3.8-Flash-Next-Tiered-NoBoost" = tieredModel (
       flashNextTieredArgs
       // {
-        name = "RUBY-LLAMA Qwen3.8-Flash-Next";
+        name = "RUBY-LLAMA Qwen3.8-Flash-Next (no MOE_BOOST)";
         env = flashNextTieredArgs.env // {
           MOE_DYN_BOOST = "1";
           MOE_DYN_BOOST_THINK = "1";
@@ -346,10 +346,10 @@ in
       }
     );    
     
-    "Qwen3.8-Flash-Next-Tiered-Opt" = tieredModel (
+    "Qwen3.8-Flash-Next-Tiered" = tieredModel (
       flashNextTieredArgs
       // {
-        name = "RUBY-LLAMA Qwen3.8-Flash-Next (balanced)";
+        name = "RUBY-LLAMA Qwen3.8-Flash-Next";
         env = flashNextTieredArgs.env // {
           MOE_DYN_BOOST = "1";
           MOE_DYN_BOOST_THINK = "1.25";
