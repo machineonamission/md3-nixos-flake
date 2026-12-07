@@ -38,9 +38,10 @@ in
     # the thresholds fixed (summaryBuffer would raise max by the summaries' size).
     # 2026-11-28: with the defaults a tiered session grew 94k -> 139k past max (113k)
     # without one compress call, and native compaction caught it.
-    nudgeFrequency = 1;
-    nudgeForce = "strong";
-    summaryBuffer = false;
+    nudgeFrequency = 5;
+    nudgeForce = "soft";
+    summaryBuffer = true;
+    showCompression = true;
     maxContextLimit = "${toString maxPct}%";
     minContextLimit = "${toString minPct}%";
     modelMaxLimits = perModel "max" maxPct;
