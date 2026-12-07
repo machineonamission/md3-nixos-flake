@@ -351,8 +351,10 @@ in
       // {
         name = "RUBY-LLAMA Qwen3.8-Flash-Next";
         env = flashNextTieredArgs.env // {
-          MOE_DYN_BOOST = "1";
-          MOE_DYN_BOOST_THINK = "1.25";
+                    MOE_DYN_BOOST = "1";
+          MOE_DYN_BOOST_THINK = "1.1";
+          MOE_PREFILL_K = "0";
+          MOE_HOT_BOOST_PREFILL = "1";
         };
       }
     );
