@@ -1,8 +1,17 @@
-# PenguinBurner (desktop modes only): NVIDIA GPU undervolt/OC GUI + its root
-# daemon (package.nix). Upstream installs the daemon into a mutable
-# /var/opt/penguin-burner tree via a sudo/polkit helper; here NixOS ships the
-# same service declaratively instead, and the GUI then detects a live daemon
-# whose registration matches this unit and never asks for elevated privileges.
+# PenguinBurner: NVIDIA GPU undervolt/OC GUI (desktop modes only) + its root
+# daemon (package.nix), which runs in ALL modes including headless. Upstream
+# installs the daemon into a mutable /var/opt/penguin-burner tree via a
+# sudo/polkit helper; here NixOS ships the same service declaratively instead,
+# and the GUI then detects a live daemon whose registration matches this unit
+# and never asks for elevated privileges.
+#
+# Why the daemon is not desktop-gated: burnerd replays the saved boot profile
+# (/var/lib/penguin-burner/boot-runtime.json, written by the GUI whenever
+# "Apply on startup" persisted the applied preset) at its own start via
+# start_autostart_if_configured() — no GUI, no client, no login needed. So in
+# headless the selected GPU tuner preset is still applied at boot, exactly as
+# in the desktop modes. The state dir lives outside the specialisations, so
+# one boot profile applies to every boot mode; the daemon creates it itself.
 #
 # The unit text is parsed LITERALLY by the GUI's daemon client
 # (runtime/daemon_client.py reads /etc/systemd/system/penguin-burnerd.service
@@ -40,8 +49,9 @@ let
     '';
   };
 in
-lib.mkIf config.meldesktop.desktop {
-  environment.systemPackages = [ appWrapped ];
+{
+  # GUI is desktop-only; the daemon below runs in every mode (see header).
+  environment.systemPackages = lib.mkIf config.meldesktop.desktop [ appWrapped ];
 
   systemd.units."penguin-burnerd.service" = {
     wantedBy = [ "multi-user.target" ];
