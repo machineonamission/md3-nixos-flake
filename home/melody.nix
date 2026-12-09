@@ -84,14 +84,14 @@
     hplip
 
     # JetBrains IDEs
-    # jetbrains.clion
-    jetbrains.goland
-    jetbrains.idea
-    jetbrains.phpstorm
-    jetbrains.pycharm
-    jetbrains.rider
-    jetbrains.rust-rover
-    jetbrains.webstorm
+    clion
+    #goland
+    idea
+    #phpstorm
+    pycharm
+    rider
+    rust-rover
+    webstorm
 
     # Games / Entertainment
     discord
