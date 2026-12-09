@@ -17,7 +17,10 @@
     # only rider in nixpkgs, so allow it. On a nixpkgs bump that changes rider's
     # version the build fails again naming the new string — update it then (or
     # drop the entry once the CVEs are patched).
-    permittedInsecurePackages = [ "rider-2026.2.4" ];
+    permittedInsecurePackages = [
+      "rider-2026.2.4"
+      "clion-2026.2.4.1"
+    ];
   };
 
   nix.settings = {
