@@ -120,7 +120,7 @@ NIXOS/
         │   │                      valV3        (27B dense hybrid, 128K fitCtx, self-MTP)
         │   │                      flashNext    (thinking OFF, budget 4096, +xhigh)
         │   │                      tieredModel  (ruriww fork serve.sh, ~94 GiB NVMe-MoE)
-        │   │                      titleModel   (tiny iGPU, presence penalty)
+        │   │                      titleModel   (tiny, per-mode device, presence penalty)
         │   │                      voiceModel   (cpu|cuda, vramMiB claim, ttl, taskset)
         │   ├── models.nix       31 models in 3 llama-swap groups:
         │   │                        cpu  ×1   voice-Qwen3.5-4B

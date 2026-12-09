@@ -10,7 +10,8 @@
 #   flashNext  — `model` preset for the Qwen3.8-Flash-Coder / Flash-Next MoE slices
 #                (on the ruriww fork's binary, ruby = true)
 #   tieredModel — a model served by the ruriww fork's serve.sh (ruby-llama-serve)
-#   titleModel — a tiny title-generation model on the Intel iGPU (Vulkan0)
+#   titleModel — a tiny title-generation model; iGPU when idle, CPU when the
+#                desktop owns it (meldesktop.llm.titleDevice, modes/specialisations.nix)
 #   audioModel — a native audio-input (omni / audio-LM) model on the RTX
 { lib }:
 let
@@ -388,7 +389,8 @@ let
       ++ strataArgs;
     };
 
-  # Tiny always-ready title models on the iGPU. Thinking off by default.
+  # Tiny always-ready title models (device per mode: meldesktop.llm.titleDevice).
+  # Thinking off by default.
   # presencePenalty is a STRING because Nix renders floats as "1.500000".
   titleModel =
     {

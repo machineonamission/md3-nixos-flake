@@ -16,8 +16,9 @@
     can load (setup.py, see models.nix entry comment).
 - `opencode/`: the generated OpenCode config. Has its own AGENTS.md.
 
-Per-mode settings (`meldesktop.llm.fitTarget`, `meldesktop.llm.ttl`) live in
-`modules/modes/specialisations.nix`. A model's `fitt` overrides the mode's.
+Per-mode settings (`meldesktop.llm.fitTarget`, `meldesktop.llm.ttl`,
+`meldesktop.llm.titleDevice`) live in `modules/modes/specialisations.nix`. A
+model's `fitt` overrides the mode's.
 
 The main coder is `Qwen3.8-Flash-Next-Tiered`: a llama.cpp fork run through
 its own `serve.sh`. Tune it per model in models.nix with `env` (MOE_* vars),

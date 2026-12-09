@@ -10,6 +10,7 @@
   llama-cpp-ruby-src, # flake input `llama-cpp-ruby` (local fork checkout, flake = false)
   strata-pkgs, # modules/llm/strata — Strata engine/python packaging + launchers (this file keeps only the entry kind)
   fitTarget, # meldesktop.llm.fitTarget: the mode's --fit headroom (MiB); a spec's `fitt` overrides
+  titleDevice, # meldesktop.llm.titleDevice: "Vulkan0" (iGPU idle) or "cpu" (desktop owns the iGPU: saver/igpu)
 }:
 let
   # Upstream's own Nix expression from a llama.cpp source tree (it tracks the
@@ -34,7 +35,8 @@ let
 
   # One binary that sees BOTH devices:
   #   CUDA0   -> RTX 5070 Ti (weights of the main coders)
-  #   Vulkan0 -> Intel iGPU  (title models + separate MTP draft heads)
+  #   Vulkan0 -> Intel iGPU  (title models when the iGPU is idle — per mode,
+  #              see titleDevice — + separate MTP draft heads)
   llama-cpp =
     build llama-cpp-src
       {
@@ -307,7 +309,11 @@ let
     // lib.optionalAttrs (s.hfFile != null) { hf_file = s.hfFile; };
   };
 
-  # Tiny always-ready title model on the iGPU; ttl unloads it after 120 s idle.
+  # Tiny always-ready title model; ttl unloads it after 120 s idle.
+  # Device is per mode (meldesktop.llm.titleDevice): Vulkan0 while the iGPU is
+  # idle (normal/headless); CPU in saver/igpu, where the desktop itself renders
+  # on the iGPU — a Vulkan title gen there queues behind the compositor
+  # (~9 t/s) and stutters the desktop. CPU form = the voice CPU convention.
   title = s: {
     inherit (s) name;
     cmd = toString [
@@ -323,7 +329,7 @@ let
       "--host 0.0.0.0"
       "-np 1 -t 4 -tb 8"
       "--no-warmup"
-      "--device Vulkan0"
+      (if titleDevice == "cpu" then "--device none -ngl 0" else "--device ${titleDevice}")
       logFlags
     ];
     checkEndpoint = "/health";

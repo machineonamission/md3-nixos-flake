@@ -78,6 +78,18 @@ in
         type = lib.types.ints.positive;
         description = "llama-swap globalTTL (seconds) for this mode; per-model `ttl` specs still win.";
       };
+      # Device the title models run on (llama-swap/helpers.nix `title`). In
+      # saver/igpu the desktop itself renders on the iGPU, so the titles must
+      # not: a Vulkan0 title gen queues behind the compositor (~9 t/s measured,
+      # and it stutters the desktop). "cpu" then, Vulkan0 when the iGPU is idle.
+      titleDevice = lib.mkOption {
+        readOnly = true;
+        type = lib.types.enum [
+          "Vulkan0"
+          "cpu"
+        ];
+        description = "llama-server device for the title models in this mode.";
+      };
     };
   };
 
@@ -115,6 +127,16 @@ in
           saver = 600;
           igpu = 3600;
           headless = 5400;
+        }
+        .${mode};
+      # The iGPU is free for titles in normal/headless; in saver/igpu the
+      # desktop lives on it, so the titles run on the CPU instead.
+      titleDevice =
+        {
+          normal = "Vulkan0";
+          saver = "cpu";
+          igpu = "cpu";
+          headless = "Vulkan0";
         }
         .${mode};
     };

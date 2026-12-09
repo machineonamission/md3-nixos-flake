@@ -33,7 +33,7 @@ let
     inherit lib pkgs-llama strata-pkgs;
     llama-cpp-src = inputs.llama-cpp;
     llama-cpp-ruby-src = inputs.llama-cpp-ruby;
-    inherit (config.meldesktop.llm) fitTarget; # per-mode --fit headroom
+    inherit (config.meldesktop.llm) fitTarget titleDevice; # per-mode --fit headroom / title device
   };
   cfg = config.services.llama-swap;
 

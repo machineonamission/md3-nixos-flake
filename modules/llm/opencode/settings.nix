@@ -46,7 +46,7 @@ in
   permissions = permissions.global;
 
   agents = permissions.agents // {
-    # built-in title agent -> the tiny iGPU models (thinking off by default)
+    # built-in title agent -> the tiny title models (device per mode; thinking off by default)
     title.model = {
       providerID = "llama-swap";
       model = "title";
@@ -196,15 +196,15 @@ in
     nixos-config = {
       path = "~/Projects/NIXOS";
       description = "Local NixOS system configuration. Not root owned. Use for hardware-configuration.nix, nixos-rebuild targets, flake inputs, and module definitions.";
-    };    
+    };
     projects = {
       path = "~/Projects";
       description = "Melody's projects folder. Create new projects as subdirectories of this.";
-    };    
+    };
     server-quadlet = {
       path = "~/Projects/quadlet/quadlet";
       description = "Full podman/quadlet definition for the server at server.d.melhome.me that hosts home assistant, nginx, adguard home, and other stuff.";
-    };    
+    };
     home-assistant-server = {
       path = "~/Projects/home-assistant-server/";
       description = "LLM-managed documentation for the live home assistant instance.";

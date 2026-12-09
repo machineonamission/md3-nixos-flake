@@ -332,7 +332,7 @@ in
         };
       }
     );
-    
+
     "Qwen3.8-Flash-Next-Tiered-NoBoost" = tieredModel (
       flashNextTieredArgs
       // {
@@ -344,8 +344,7 @@ in
           MOE_HOT_BOOST_PREFILL = "1";
         };
       }
-    );    
-    
+    );
 
     "Qwen3.8-Flash-Next-Tiered" = tieredModel (
       flashNextTieredArgs
@@ -834,7 +833,9 @@ in
     };
   };
 
-  # Tiny title models on the Intel iGPU (Vulkan0). Claim no VRAM, coexist, ttl 120 s.
+  # Tiny title models (group name = tag only). Device is per mode: Vulkan0 in
+  # normal/headless, CPU in saver/igpu (meldesktop.llm.titleDevice). Claim no
+  # VRAM, coexist, ttl 120 s.
   igpu = {
     "Qwen3.5-2B" = titleModel {
       name = "Qwen3.5-2B iGPU (titles)";

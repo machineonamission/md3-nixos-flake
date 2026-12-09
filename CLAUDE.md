@@ -185,7 +185,7 @@ Home Assistant's voice agent sends model `voice`. Rule: voice never touches a co
 coder counts as busy; llama-swap can't tell busy from idle). This is pure llama-swap config:
 - `routing.router.use = capacity`, one pool `vram` (16000 MiB). Coders claim all of it
   (`--fit` grabs what's free) with `evict_cost` 100; `voice-gpu-gemma-4-12b` claims 8200, ttl 600,
-  loaded on demand (no preload; cold first turn ~6.5 s). CPU (`voice-Qwen3.5-4B`, ttl 600) and iGPU title models claim nothing.
+  loaded on demand (no preload; cold first turn ~6.5 s). CPU (`voice-Qwen3.5-4B`, ttl 600) and title models (iGPU or CPU per mode, `meldesktop.llm.titleDevice`) claim nothing.
 - `voice` selector: `strategy: fit`, `no_evict: true`, targets `[voice-gpu, voice-cpu]`. GPU free →
   GPU model (gemma-4-12b, ~0.4 s turns, cold-started if needed); coder loaded/loading → CPU
   (Qwen3.5-4B, ~2-5 s).
