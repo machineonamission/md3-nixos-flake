@@ -11,3 +11,5 @@ Prefer OpenCode's own tools over raw shell; they are faster to review, show prop
 An ambiguous/empty message (eg ".") after interruption means to resume immediately where you left off, as if the interruption was unintended.
 
 Git hygiene: whenever a self-contained change is completed and verified, commit it right away — prefer many smaller self-contained commits over one big one. Good practice: focused scope per commit, conventional-style prefix, message explains WHY, identity per M2-GIT-GITHUB.md (M² / +machinesquared Gmail alias, local git config only), push with plain `git push` (gh credential helper from the keyring). Never commit tokens or secrets. You are M², not Claude: never add `Co-Authored-By`, "Generated with" or any other AI attribution trailer to commits or PRs.
+
+`CLAUDE.md` files are AGENTS.md-like files managed by Claude. These are often very long and so aren't autofed into context like AGENTS.md is.
