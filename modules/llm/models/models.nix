@@ -64,15 +64,26 @@ let
     # images on (2048 tokens each) when models/mmproj-F16.gguf exists.
     image = true;
     # keys = the exact names serve.sh opens under models/ (its MODEL /
-    # MTP_SIDECAR / MMPROJ lines)
+    # MTP_SIDECAR / MMPROJ lines). All absolute paths: the serve wrapper only
+    # symlinks them into $share/models (fileOf "used in place") — nothing is
+    # copied into the store, hashed, or duplicated on disk.
+    # The pool set (SERVE.md "Host expert pool"): serve.sh prefers the .rama
+    # header over the GGUF when it exists, and the loader opens the four data
+    # files next to the header by name — all five must be listed. Written by
+    # make-pool-file.sh (2026-12-09), moved under /var/lib so the DynamicUser
+    # service can read them (ProtectHome; /home is invisible to it). The GGUF
+    # stays as the fallback for when no pool set is present.
     files = {
       "flash-next.gguf" = "/var/lib/llm-models/flash-next/flash-next.gguf"; # rev4_rbf_m48_a8_a1u7x64.gguf
       "flash-next-mtp.gguf" = "/var/lib/llm-models/flash-next/flash-next-mtp.gguf"; # mtp-i2trn-t0.gguf
-      "mmproj-F16.gguf" = {
-        hf = "unsloth/Qwen3.8-Flash-Next-GGUF";
-        file = "mmproj-F16.gguf";
-        hash = "sha256-H3t/C5hM8GXGBDYMKcgJg2LtYbKQ2w/xLG82C7GoqYA=";
-      };
+      "flash-next.rama" = "/var/lib/llm-models/flash-next/flash-next.rama";
+      "flash-next.vocab.rama" = "/var/lib/llm-models/flash-next/flash-next.vocab.rama";
+      "flash-next.dense.rama" = "/var/lib/llm-models/flash-next/flash-next.dense.rama";
+      "flash-next.ple.rama" = "/var/lib/llm-models/flash-next/flash-next.ple.rama";
+      "flash-next.moe.rama" = "/var/lib/llm-models/flash-next/flash-next.moe.rama";
+      # the HF fetch that used to be here is a store duplicate now; same bytes
+      # (unsloth/Qwen3.8-Flash-Next-GGUF, sha256 H3t/C5hM...), copied out 2026-12-09.
+      "mmproj-F16.gguf" = "/var/lib/llm-models/flash-next/mmproj-F16.gguf";
     };
   };
 in
