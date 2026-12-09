@@ -173,6 +173,7 @@
 
     antigravity-ide
     claude-code
+    wakatime-cli
 
   ];
 
