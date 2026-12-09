@@ -29,7 +29,7 @@
     # OpenCode CLI from upstream's own flake — SAME tag as the desktop root
     # flake, so both machines run the same version and the same M2 identity
     # wrapper (modules/llm/opencode/package.nix). Bump both together.
-    opencode.url = "github:anomalyco/opencode/v2.4.6";
+    opencode.url = "github:anomalyco/opencode/v2.5.0";
     # The shared config repo = this git repo, as a plain source tree at ../
     # (flake=false, see header). Relative to this flake's directory.
     m2-config = {

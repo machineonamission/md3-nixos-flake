@@ -61,4 +61,13 @@ sudo nixos-rebuild switch --flake ./wsl#MelLaptop
   (`m2.opencode.host = "wsl"`), same upstream build + M² git-identity wrapper
   (`../modules/llm/opencode/package.nix`), but the opencode-llama plugin is
   off — the hand-written llama-swap provider talks to the desktop instead.
+- The Windows OpenCode desktop's "Add WSL server" connector detects the CLI at
+  exactly ONE path (`$HOME/.opencode/bin/opencode`, no PATH lookup), so
+  `wsl/home.nix` symlinks the Nix-built binary there. No `opencode serve`
+  unit needed — the connector starts its own server via that binary.
+  It also compares versions: the distro's opencode must match the desktop
+  app's bundled CLI or it shows "update" instead of "Ready" — bump the
+  `opencode` tag in `wsl/flake.nix` (and the root flake) to match the app.
+  Do NOT let the app's "Install OpenCode" button curl-install over the
+  Nix-managed binary.
 - `--flake ./wsl` paths are relative to where you run it: run from the repo root.

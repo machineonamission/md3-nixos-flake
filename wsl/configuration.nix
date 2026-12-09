@@ -28,7 +28,7 @@
   # `wsl --shutdown` from Windows (see README.md).
   wsl.defaultUser = "melody";
 
-  networking.hostName = "MelLaptop";
+  networking.hostName = "MelLaptop5";
 
   users.users.melody = {
     isNormalUser = true;

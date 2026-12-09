@@ -3,7 +3,12 @@
 # lifting — generated ~/.config/opencode, git identity, M2 GitHub App auth —
 # comes from the shared modules imported by ./configuration.nix; this file is
 # the shell + a small CLI toolset.
-{ osConfig, pkgs, ... }:
+{
+  osConfig,
+  config,
+  pkgs,
+  ...
+}:
 {
   home.username = "melody";
   home.homeDirectory = "/home/melody";
@@ -39,6 +44,15 @@
     enable = true;
     historySize = 100000000;
   };
+
+  # The OpenCode Windows desktop's WSL connector detects the CLI in exactly
+  # one place: `$HOME/.opencode/bin/opencode` (discoverScript in
+  # packages/gui-plugins/src/wsl/remote-cli.ts — no PATH lookup). So expose the
+  # Nix-built binary there as a symlink: the store path is world-executable, the
+  # -x test follows the link, and `--version` answers. (The connector also
+  # compares the version against its own bundled CLI; if it ever refuses, bump
+  # wsl/flake.nix's opencode tag to match the desktop app.)
+  home.file.".opencode/bin/opencode".source = "${config.programs.opencode.package}/bin/opencode";
 
   # Same SSH behaviour as the desktop (home/melody.nix)
   home.file.".ssh/config".text = ''

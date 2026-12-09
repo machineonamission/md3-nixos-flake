@@ -19,7 +19,7 @@
     # No nixpkgs follows on purpose: upstream's node_modules FOD hash is only valid
     # for the Bun in its own pinned nixpkgs (anomalyco/opencode#59882).
     # Wired up in modules/llm/opencode/default.nix.
-    opencode.url = "github:anomalyco/opencode/v2.4.6";
+    opencode.url = "github:anomalyco/opencode/v2.5.0";
     llama-cpp = {
       url = "github:ggml-org/llama.cpp/v1.1.1";
       flake = false;
