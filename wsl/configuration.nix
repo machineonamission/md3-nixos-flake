@@ -19,6 +19,7 @@
     # shared with the desktop host, unchanged
     (m2-config + "/modules/programs/git.nix") # /etc/gitconfig (Melody) + git-m2.conf (M²)
     (m2-config + "/modules/system/locale.nix") # timezone + locale
+    ../modules/programs/rustup
   ];
 
   # NixOS-WSL: systemd activation shim, /etc/wsl.conf generation, WSL interop

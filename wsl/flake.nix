@@ -59,15 +59,6 @@
           nixos-wsl.nixosModules.default
           home-manager.nixosModules.home-manager
           ./configuration.nix
-          {
-            home-manager = {
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              users.melody.imports = [
-                ../modules/rustup
-              ];
-            };
-          }
         ];
       };
     };
