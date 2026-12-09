@@ -26,6 +26,17 @@
     ripgrep
     rsync
     unzip
+
+    # C toolchain for cargo builds. The rustup module only provides rustup —
+    # rustc shells out to `cc` for every build script and for linking, and
+    # without a linker every *-sys/build-script crate dies with
+    # "linker `cc` not found". The desktop gets its `cc` from clang; here gcc
+    # (the gcc and clang packages both symlink bin/cc, so never install both).
+    gcc
+    # openssl-sys/native-tls (seen in the same failed build) discover OpenSSL
+    # via pkg-config; same pair the desktop ships in modules/programs/cli-tools.nix.
+    pkg-config
+    openssl.dev
   ];
 
   programs.home-manager.enable = true;
