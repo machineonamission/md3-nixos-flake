@@ -63,7 +63,10 @@
   # -x test follows the link, and `--version` answers. (The connector also
   # compares the version against its own bundled CLI; if it ever refuses, bump
   # wsl/flake.nix's opencode tag to match the desktop app.)
-  home.file.".opencode/bin/opencode".source = "${config.programs.opencode.package}/bin/opencode";
+  home.file.".opencode/bin/opencode" = {
+    source = "${config.programs.opencode.package}/bin/opencode";
+    force=true;
+  };
 
   # Same SSH behaviour as the desktop (home/melody.nix)
   home.file.".ssh/config".text = ''

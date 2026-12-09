@@ -93,7 +93,7 @@ in
     name = "LLama Swap";
     package = "@opencode/ai/providers/openai-compatible";
     settings = {
-      baseURL = "http://${host}:${toString catalog.port}/v1";
+      baseURL = "http://llama-swap.melhome.me/v1";
       modelsDiscovery.enabled = false;
       # Big local models are slow to load, so the default 300 s header timeout
       # kills the connection before headers arrive. false = no timeout.
@@ -112,7 +112,7 @@ in
     name = "llama-server (llama.cpp)";
     package = "@opencode/ai/providers/openai-compatible";
     settings = {
-      baseURL = "http://${host}:9931/v1";
+      baseURL = "http://llama-swap.melhome.me/v1";
       modelsDiscovery = {
         enabled = true;
         modelInfoFormat = "models.dev";
