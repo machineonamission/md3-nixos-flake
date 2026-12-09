@@ -37,7 +37,17 @@
     # via pkg-config; same pair the desktop ships in modules/programs/cli-tools.nix.
     pkg-config
     openssl.dev
+    # openssl-sys's vendored fallback (and other *-sys crates) shell out to
+    # make. Cheap insurance.
+    gnumake
   ];
+
+  # pkg-config on NixOS does NOT search the profiles' merged lib/pkgconfig
+  # (nix-shell/nix develop set this; a bare cargo build gets nothing). Without
+  # it openssl-sys can't see openssl.dev and falls back to compiling OpenSSL
+  # from source ("Command 'make' not found"). This makes it link the system
+  # OpenSSL instead.
+  home.sessionVariables.PKG_CONFIG_PATH = "/run/current-system/sw/lib/pkgconfig:${config.home.homeDirectory}/.nix-profile/lib/pkgconfig";
 
   programs.home-manager.enable = true;
   programs.git = {
