@@ -9,10 +9,10 @@
 { pkgs }:
 pkgs.llama-swap.overrideAttrs (
   finalAttrs: old: {
-    version = "277";
+    version = "280";
     src = old.src.override {
       tag = "v${finalAttrs.version}";
-      hash = "sha256-OlP8gzI7vtv4zCrtHLJ7zeWoXtIkRV/QKwdA/LbxBHU=";
+      hash = "sha256-6rN/iTjQvxPFrZxHGfgh82dJowmumlG+hASr/HCMrj0=";
     };
     vendorHash = "sha256-ESaG4DYGGlK+tPM9qHMcDSI0TLkg+DdMC6E8ik0jxIw=";
     # upstream doc generators added after v268; nixpkgs' installPhase rejects
@@ -20,6 +20,7 @@ pkgs.llama-swap.overrideAttrs (
     excludedPackages = old.excludedPackages ++ [
       "docbot/gensource"
       "docs/gen"
+      "cmd/perftool"
     ];
     passthru = old.passthru // {
       # npmDeps is built eagerly from npmDepsHash, so setting the hash alone
@@ -29,7 +30,7 @@ pkgs.llama-swap.overrideAttrs (
           npmDeps = pkgs.fetchNpmDeps {
             inherit (ui) src sourceRoot;
             name = "${ui.pname}-${ui.version}-npm-deps";
-            hash = "sha256-GQiBiP5UvrCJeiiHf6JA+PcKhg/SSCQIyECvIsr2/KM=";
+            hash = "sha256-VDw00KHXSyShQgMXop4+3lSDcXMtQmdMeOak9HX8msk=";
           };
         }
       );

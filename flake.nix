@@ -19,9 +19,9 @@
     # No nixpkgs follows on purpose: upstream's node_modules FOD hash is only valid
     # for the Bun in its own pinned nixpkgs (anomalyco/opencode#59882).
     # Wired up in modules/llm/opencode/default.nix.
-    opencode.url = "github:anomalyco/opencode/v2.4.4";
+    opencode.url = "github:anomalyco/opencode/v2.4.6";
     llama-cpp = {
-      url = "github:ggml-org/llama.cpp";
+      url = "github:ggml-org/llama.cpp/v1.1.1";
       flake = false;
     };
     # The ruriww/llama.cpp fork (tiered MoE runtime for Qwen3.8-Flash-Next), built the
@@ -51,7 +51,7 @@
     # `cmd` profile (models.nix: Qwen3.8-Flash-Next-Strata). Upstream has no
     # Nix package. Bump: `nix flake update strata` (engine rebuild).
     strata = {
-      url = "github:Niko1221/Strata/v0.2.27";
+      url = "github:Niko1221/Strata/v0.2.29";
       flake = false;
     };
   };

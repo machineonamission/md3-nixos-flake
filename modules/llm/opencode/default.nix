@@ -42,7 +42,7 @@ let
   # On a tag bump the build fails with "hash mismatch ... got: sha256-..." —
   # paste that here (or set it back to upstream's if they fixed it).
   node_modules = opencodePkgs.opencode.node_modules.override {
-    hash = "sha256-9UT1bxXzWyavSQuQed8P7jBGd21qIPQYIA7fnn2K2jI=";
+    hash = "sha256-a/ywqCM2zDe9l/otOtD+sap5uxYa3DjOotpPiZeEXp4=";
   };
 
   # Workaround 2: upstream doesn't ship the config JSON schema, which
@@ -72,39 +72,7 @@ let
   # Nix (llama-plugin.nix `audio = true` from the audioModel preset).
   opencode = (opencodePkgs.opencode.override { inherit node_modules; }).overrideAttrs (
     finalAttrs: old: {
-      postPatch = (old.postPatch or "") + ''
-                substituteInPlace packages/core/src/tool/read-filesystem.ts \
-                  --replace-fail '"application/pdf"])' \
-                    '"application/pdf", "audio/wav", "audio/mpeg", "audio/mp3"])'
-
-                substituteInPlace packages/ai/src/protocols/openai-chat.ts \
-                  --replace-fail '    file: Schema.Struct({ filename: Schema.String, file_data: Schema.String }),
-          }),
-        ])
-        type OpenAIChatUserContent' '    file: Schema.Struct({ filename: Schema.String, file_data: Schema.String }),
-          }),
-          Schema.Struct({
-            type: Schema.Literal("input_audio"),
-            input_audio: Schema.Struct({ data: Schema.String, format: Schema.String }),
-          }),
-        ])
-        type OpenAIChatUserContent'
-
-                substituteInPlace packages/ai/src/protocols/openai-chat.ts \
-                  --replace-fail 'const lowerMedia = Effect.fnUntraced' 'const AUDIO_FORMAT: Record<string, string> = { "x-wav": "wav", wave: "wav", "vnd.wave": "wav", "x-m4a": "m4a", "x-aiff": "aiff", "x-flac": "flac" }
-        const lowerMedia = Effect.fnUntraced'
-
-                substituteInPlace packages/ai/src/protocols/openai-chat.ts \
-                  --replace-fail '  if (part.media.kind !== "image" && part.media.kind !== "video")' '  if (part.media.kind === "audio") {
-            const inline = yield* ProviderShared.requireInlineMedia("OpenAI Chat", part.media)
-            const subtype = inline.mime.slice(6).toLowerCase()
-            return {
-              type: "input_audio" as const,
-              input_audio: { data: inline.base64, format: AUDIO_FORMAT[subtype] ?? subtype },
-            }
-          }
-          if (part.media.kind !== "image" && part.media.kind !== "video")'
-      '';
+      postPatch = (old.postPatch or "");
       postBuild = (old.postBuild or "") + ''
         bun --bun ../schema/script/config-schema.ts config.json
       '';
