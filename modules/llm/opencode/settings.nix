@@ -61,6 +61,7 @@ in
   plugins = [
     "@plannotator/opencode"
     "opencode-tps-meter"
+    "opencode-wakatime"
     "@mohak34/opencode-notifier"
     "@upstash/context7-opencode"
     "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
