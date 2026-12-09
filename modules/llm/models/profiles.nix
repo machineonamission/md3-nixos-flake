@@ -133,7 +133,7 @@
   # tiered one is still starting (evict cost ties, target order decides... only
   # if the tiered one is not ready yet, which fit prefers last anyway).
   voice = {
-    name = "Voice";
+    name = "HA Voice Assistant (Jarvis)";
     description = "HA voice: GPU voice model when no coder holds the RTX, else CPU model (warm tiered coder rides free)";
     ctx = 16384;
     effort = "low";
