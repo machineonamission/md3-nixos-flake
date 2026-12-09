@@ -13,8 +13,13 @@ They are read-only store symlinks: edit these Nix files and rebuild, never the o
 - `settings.nix`: the whole opencode.json.
 - `providers.nix`: models from `../models`. `permissions.nix`: agents and rules.
 - `dcp.nix`: the DCP plugin. DCP manages context; native compaction is the last resort.
-- `llama-plugin.nix`: options for the `opencode-llama` plugin (desktop), which
-  registers the llama-swap provider at runtime.
+- `llama-claw.nix`: buildNpmPackage for the `llama-claw` input (source in
+  ~/Projects/llama-claw, github:machineonamission/llama-claw); Bump the
+  npmDepsHash after regenerating package-lock.json (node_modules must be
+  ABSENT during `npm install --package-lock-only` or npm writes a hashless lock).
+- `llama-plugin.nix`: options for the `llama-claw` plugin (desktop), which
+  registers the llama-swap provider at runtime (live discovery, Nix-authoritative
+  catalog, audio-aware routing through llama-claw's own language package).
 - `default.nix`: desktop wiring + opencode packages from the `opencode` flake input.
 - `serve.nix`: `opencode serve --service` user unit.
 
