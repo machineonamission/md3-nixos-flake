@@ -49,7 +49,7 @@
       ...
     }:
     {
-      nixosConfigurations.MelLaptop = nixpkgs-unstable.lib.nixosSystem {
+      nixosConfigurations.MelLaptop5 = nixpkgs-unstable.lib.nixosSystem {
         system = "x86_64-linux";
         specialArgs = {
           inherit m2-config;
@@ -59,6 +59,15 @@
           nixos-wsl.nixosModules.default
           home-manager.nixosModules.home-manager
           ./configuration.nix
+          {
+            home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              users.melody.imports = [
+                ../home/rustup
+              ];
+            };
+          }
         ];
       };
     };

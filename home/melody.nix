@@ -38,8 +38,6 @@
     podman-desktop
     powershell
     prismlauncher
-    rustc
-    rustup
     # Note: clippy, cargo-fmt are managed by rustup toolchain — don't list separately (causes path conflicts)
     shotcut
     sqlite
