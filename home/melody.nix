@@ -86,7 +86,6 @@
     # JetBrains IDEs
     clion
     #goland
-    idea
     #phpstorm
     pycharm
     rider
