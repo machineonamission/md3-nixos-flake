@@ -31,6 +31,7 @@
     ./hardware/bluetooth.nix
     ./hardware/printing.nix
     ./hardware/openrgb.nix
+    ./hardware/jabra.nix # Jabra Speak 410: udev write access for HID control
     ./hardware/vr.nix # wivrn (Quest 3)
     ./hardware/face-unlock.nix # howdy
 
