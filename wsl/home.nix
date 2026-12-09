@@ -1,0 +1,58 @@
+# melody's home on the WSL laptop — the minimal counterpart of ../home/melody.nix
+# (which is desktop-only: Plasma-era GUI stack, JetBrains, games...). The heavy
+# lifting — generated ~/.config/opencode, git identity, M2 GitHub App auth —
+# comes from the shared modules imported by ./configuration.nix; this file is
+# the shell + a small CLI toolset.
+{ osConfig, pkgs, ... }:
+{
+  home.username = "melody";
+  home.homeDirectory = "/home/melody";
+
+  # User packages. Keep this small — it's a laptop VM used for OpenCode +
+  # development, not a daily desktop. Anything GUI belongs on the desktop.
+  home.packages = with pkgs; [
+    bat
+    btop
+    eza
+    fd
+    fzf
+    just
+    nodejs
+    ripgrep
+    rsync
+    unzip
+  ];
+
+  programs.home-manager.enable = true;
+  programs.git = {
+    enable = true;
+    settings.user = (builtins.head osConfig.programs.git.config).user; # one identity, defined in modules/programs/git.nix
+  };
+  programs.gh = {
+    enable = true;
+    # gitCredentialHelper would own credential."https://github.com".helper;
+    # m2-git-app.nix replaces it with the M2-app-first chain and calls
+    # `gh auth git-credential` itself as the fallback.
+    gitCredentialHelper.enable = false;
+  };
+  programs.bash = {
+    enable = true;
+    historySize = 100000000;
+  };
+
+  # Same SSH behaviour as the desktop (home/melody.nix)
+  home.file.".ssh/config".text = ''
+    Host *
+      ForwardAgent no
+      AddKeysToAgent yes
+      Compression no
+      ServerAliveInterval 0
+      ServerAliveCountMax 3
+      HashKnownHosts no
+      ControlMaster auto
+      ControlPath ~/.ssh/master-%r@%n:%p
+  '';
+
+  # Home-manager version
+  home.stateVersion = "26.11";
+}

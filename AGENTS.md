@@ -16,6 +16,10 @@ This repo is PUBLIC: never commit secrets.
   - `system/`, `hardware/`, `desktop/`, `programs/`, `compat/`
   - `llm/`: llama-swap, the model list, the OpenCode config. Has its own AGENTS.md.
 - `home/`: home-manager.
+- `wsl/`: NixOS-on-WSL host for the Windows laptop — its OWN flake (the root
+  flake's `git+file` inputs don't exist off the desktop), consuming this repo
+  as a `flake = false` path input. Build:
+  `sudo nixos-rebuild switch --flake ./wsl#MelLaptop --allow-dirty`. See `wsl/README.md`.
 - `docs/`: reference material (`repo-structure.md` maps every file).
 - `scripts/`: `test.sh` (build), `deploy.sh`.
 

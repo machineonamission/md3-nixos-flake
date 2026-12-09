@@ -4,9 +4,9 @@ Generates everything in ~/.config/opencode: opencode.json, dcp.jsonc, the
 global AGENTS.md and M2-GIT-GITHUB.md (from `global/`), and a README saying so.
 They are read-only store symlinks: edit these Nix files and rebuild, never the output.
 
-- `hm-module.nix`: shared home-manager module. The desktop (this repo) and the
-  tablet (~/Projects/tablet-home) both build their config from it.
-  `m2.opencode.host` picks `desktop` or `tablet`.
+- `hm-module.nix`: shared home-manager module. The desktop (this repo), the
+  tablet (~/Projects/tablet-home) and the WSL laptop (this repo, `wsl/`) all
+  build their config from it. `m2.opencode.host` picks `desktop`, `tablet` or `wsl`.
 - `global/`: the global instruction files. `AGENTS.global.md` becomes
   ~/.config/opencode/AGENTS.md (named differently so it isn't loaded as this
   directory's AGENTS.md).
@@ -15,7 +15,10 @@ They are read-only store symlinks: edit these Nix files and rebuild, never the o
 - `dcp.nix`: the DCP plugin. DCP manages context; native compaction is the last resort.
 - `llama-plugin.nix`: options for the `opencode-llama` plugin (desktop), which
   registers the llama-swap provider at runtime.
-- `default.nix`: desktop wiring + opencode packages from the `opencode` flake input.
+- `package.nix`: the opencode CLI + desktop app builds from the `opencode`
+  flake input (plain function, not a module). Shared by `default.nix` (desktop)
+  and `../../wsl/` (laptop, CLI only): same version + same M² identity wrapper.
+- `default.nix`: desktop wiring.
 - `serve.nix`: `opencode serve --service` user unit.
 
 Rules:

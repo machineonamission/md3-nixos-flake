@@ -5,9 +5,9 @@
 # `{env:VAR}`) in any string when it loads the config, so the values are read
 # from `secrets` (outside git, see hm-module.nix) at runtime.
 #
-# `flavor`: "desktop" | "tablet" (set by hm-module.nix from m2.opencode.host).
+# `flavor`: "desktop" | "tablet" | "wsl" (set by hm-module.nix from m2.opencode.host).
 # Everything is shared byte-for-byte between machines EXCEPT the references
-# and local plugins listed under `isDesktop` below — the tablet can't see
+# and local plugins listed under `isDesktop` below — the tablet/wsl can't see
 # /etc/nixos or the LLama-GUI checkout, and has no desktop-only local plugin.
 #
 # `version`: the opencode package's version (machines can run different ones:

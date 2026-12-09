@@ -6,6 +6,10 @@
 #   * tablet (Arch, standalone home-manager): the tablet flake takes this repo
 #     as an input and imports this file. Flavor `tablet` drops the references
 #     and plugins that only exist on the desktop.
+#   * wsl (NixOS on the Windows laptop, ../../wsl/): built by the nested
+#     `wsl/` flake. Flavor `wsl`, and like the tablet it leaves llamaPlugin
+#     null — the llama-swap provider stays hand-written in providers.nix,
+#     pointed at the desktop on the LAN, which is exactly what the laptop wants.
 #
 # Everything in ~/.config/opencode that matters is generated here:
 #   opencode.json  — programs.opencode.settings, schema-validated at build time
@@ -43,12 +47,15 @@ in
       type = lib.types.enum [
         "desktop"
         "tablet"
+        "wsl"
       ];
       default = "desktop";
       description = ''
         Which machine flavor of the shared OpenCode config to generate.
         `desktop` includes the desktop-only references (nixos-config,
-        llama-gui-presets) and local plugins; `tablet` leaves them out.
+        llama-gui-presets) and local plugins; `tablet` and `wsl` leave them
+        out (the llama-swap provider then stays hand-written in
+        providers.nix, pointed at the desktop over the LAN).
       '';
     };
     package = lib.mkOption {
