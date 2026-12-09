@@ -58,5 +58,8 @@
     # local LLMs (models/ is plain data, not a module)
     ./llm/llama-swap # (saver + headless) llama-swap serving llm/models
     ./llm/opencode # opencode packages + generated config; serve.nix (headless)
+
+    ./rustup
+
   ];
 }

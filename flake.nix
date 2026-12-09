@@ -96,7 +96,6 @@
                 ./home/melody.nix
                 ./home/m2-git-app.nix
                 ./home/spotify.nix
-                ./home/rustup
               ];
             };
           }

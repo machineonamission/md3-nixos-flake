@@ -64,7 +64,7 @@
               useGlobalPkgs = true;
               useUserPackages = true;
               users.melody.imports = [
-                ../home/rustup
+                ../modules/rustup
               ];
             };
           }
