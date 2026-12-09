@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796619730,
-        "narHash": "sha256-oTnQZxyHhr3Gi29Qv6jkeM8pAI1H3qezzf3M7te2+pQ=",
+        "lastModified": 1796790674,
+        "narHash": "sha256-QaGnMLLsQ5OAAZmbvCPVN3gzJbgQKctlXnc/ObujPvY=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "b477e688fdb29844e805cc87dd2417875fbdb853",
+        "rev": "24e60be4c1e46ad242ef55631be1eabcb5f4065e",
         "type": "github"
       },
       "original": {
@@ -40,11 +40,11 @@
     "llama-cpp-ruby": {
       "flake": false,
       "locked": {
-        "lastModified": 1796607152,
-        "narHash": "sha256-EX7Yoxb7LyFJ17+1nWRCzxQ6CeYBNM46KkMapM3Th/o=",
+        "lastModified": 1796806866,
+        "narHash": "sha256-X4rX5kQTG+fRmwGWDzhBTJXp1M/lXnU5eEiEBMjKW58=",
         "ref": "main",
-        "rev": "adddcbf57c02fd445a260728fa88268a3aab2026",
-        "revCount": 13058,
+        "rev": "50bf7eaf5a337816c11f4e66686e1030bdae6d51",
+        "revCount": 13061,
         "type": "git",
         "url": "file:///home/melody/Projects/ruby-llamacppfork"
       },
@@ -88,11 +88,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1796087880,
-        "narHash": "sha256-P2MPChVGraSc3Lt8RCUpTwu07reSinLxqmVV/rzq2io=",
+        "lastModified": 1796541329,
+        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "c555305170f8bdcc9d420912c04cdf3d6d61d08c",
+        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
         "type": "github"
       },
       "original": {
