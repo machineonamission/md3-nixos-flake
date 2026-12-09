@@ -16,7 +16,7 @@ Windows, and swap is Windows-managed — nixos-wsl handles all of it.
 ```bash
 git clone -b oldllama https://github.com/machineonamission/md3-nixos-flake ~/Projects/NIXOS
 cd ~/Projects/NIXOS
-sudo nixos-rebuild switch --flake ./wsl#MelLaptop --allow-dirty
+sudo nixos-rebuild switch --flake ./wsl#MelLaptop
 ```
 
 (First rebuild may need `--extra-experimental-features nix-command flakes`
@@ -39,15 +39,15 @@ The config is declarative except the things that must never be committed:
 ## Iterating
 
 `wsl/flake.nix` takes this repo at `../` as a path input, so a rebuild builds
-**the current working tree**, uncommitted changes included — hence
-`--allow-dirty`. Commit + push as usual to share; the desktop and tablet are
+**the current working tree**, uncommitted changes included (nix only warns
+"Git tree is dirty"). Commit + push as usual to share; the desktop and tablet are
 unaffected by anything under `wsl/`.
 
 Rebuild:
 
 ```bash
 cd ~/Projects/NIXOS
-sudo nixos-rebuild switch --flake ./wsl#MelLaptop --allow-dirty
+sudo nixos-rebuild switch --flake ./wsl#MelLaptop
 ```
 
 ## Notes

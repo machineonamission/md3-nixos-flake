@@ -8,15 +8,14 @@
 # flake.nix is never fetched or evaluated here. (Same trick the tablet uses:
 # ~/Projects/tablet-home consumes this repo as `nixos-v4` with flake=false.)
 #
-# Build from the repo root (the clone on this machine, not /etc/nixos — there
-# is no /etc/nixos here; see README.md):
+# Build from the repo root (the clone on this machine — there is no
+# /etc/nixos here; see README.md):
 #
-#   sudo nixos-rebuild switch --flake ./wsl#MelLaptop --allow-dirty
+#   sudo nixos-rebuild switch --flake ./wsl#MelLaptop
 #
-# `--allow-dirty`: the wsl/ flake lives inside the repo's git checkout, and
-# the m2-config path input tracks the working tree, so local edits are what
-# you build — including uncommitted ones. That is the point: iterate here
-# without pushing.
+# The m2-config path input tracks the working tree, so local edits are what
+# you build — including uncommitted ones (nix just warns "Git tree is dirty").
+# That is the point: iterate here without pushing.
 {
   inputs = {
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
