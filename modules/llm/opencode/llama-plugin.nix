@@ -1,12 +1,11 @@
-# llama-plugin.nix — options for the opencode-llama plugin
-# (github:machineonamission/opencode-llama, flake input `opencode-llama`).
+# llama-plugin.nix — plugin options for llama-claw (flake input `llama-claw`,
+# local checkout ~/Projects/llama-claw).
 #
 # The plugin registers the `llama-swap` OpenCode provider itself (package
-# "@opencode/ai/providers/openai-compatible", headerTimeout/chunkTimeout false
-# built in) and discovers the live catalog from the server: /v1/models, plus
-# /props?model=<id> for LOADED models only (never triggers a swap). That's how
-# models added to llama-swap outside this repo still show up, and how the ruby
-# fork's chat_template_caps ladder would reach OpenCode.
+# rewritten to llama-claw's own store-routed language entrypoint) and
+# discovers the live catalog from the server: /v1/models + /running, polled
+# every refreshMs. That's how models added to llama-swap outside this repo
+# still show up.
 #
 # Nix stays authoritative: every catalog entry is passed as `extraModels` with
 # the full truth from modules/llm/models — name, limits (ctx / inputLimit /
@@ -22,8 +21,17 @@
 #     chat_template_kwargs.enable_thinking=false — same payload as before).
 #
 # When this file is used, providers.nix must NOT also declare the llama-swap
-# provider (settings.nix handles that via `llamaPlugin`).
-{ lib, catalog }:
+# provider (settings.nix handles that via `llamaClaw`).
+#
+# `languagePackage`: the store path of llama-claw's package directory
+# (buildNpmPackage layout), passed by settings.nix; requests route through
+# llama-claw's own `model()` so audio media reaches the request body
+# (OpenAI Chat + input_audio lowering — the stock package rejects audio).
+{
+  lib,
+  catalog,
+  languagePackage,
+}:
 let
   host = "192.168.0.3"; # this desktop on the LAN (llama-swap listens on 0.0.0.0)
 
@@ -44,8 +52,8 @@ let
     inherit (s) tools image;
     # audio-INPUT model (presets.nix audioModel sets `audio = true`; plain
     # models and profiles have no audio attr). OpenCode gates every audio part
-    # on capabilities.input containing "audio" — without this flag the listen
-    # MCP tool result becomes an "does not support audio input" error string.
+    # on capabilities.input containing "audio" — without this flag a `listen`
+    # tool result becomes an "does not support audio input" error string.
     audio = s.audio or false;
     efforts =
       s.efforts or [
@@ -60,13 +68,17 @@ let
 in
 {
   refreshMs = 60000;
-  servers = [
-    {
-      url = "http://${host}:${toString catalog.port}/v1";
-      id = "llama-swap"; # keep ids stable: llama-swap/<id>#<effort> refs everywhere
-      name = "LLama Swap";
-      kind = "llama-swap"; # fixed: skip the /api/version probe, deterministic
-      extraModels = lib.mapAttrsToList toExtra specs;
-    }
-  ];
+
+  # Route llama-swap requests through llama-claw's own provider entrypoint.
+  # The bare name "llama-claw" only resolves when OpenCode's cwd is the repo;
+  # in the store the package must be addressed by file:// URL (loadPackage
+  # passes it straight to dynamic import).
+  languagePackage = "file://${languagePackage}/src/index.ts";
+
+  # id keeps ids stable: llama-swap/<id>#<effort> refs everywhere.
+  servers.llama-swap = {
+    displayName = "LLama Swap";
+    baseURL = "http://${host}:${toString catalog.port}/v1";
+    extraModels = lib.mapAttrsToList toExtra specs;
+  };
 }

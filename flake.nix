@@ -35,13 +35,13 @@
       url = "git+file:///home/melody/Projects/ruby-llamacppfork?ref=main";
       flake = false;
     };
-    # OpenCode plugin for live llama-swap model discovery (limits, caps,
-    # effort variants) -> modules/llm/opencode/{llama-plugin.nix,default.nix}.
+    # OpenCode provider + live-discovery plugin for llama-swap (audio-aware)
+    # -> modules/llm/opencode/{llama-claw.nix,llama-plugin.nix,default.nix}.
     # Private GitHub repo and nix has no token, so this tracks the local
     # checkout's committed HEAD (same trick as llama-cpp-ruby). Bump: commit +
-    # push in ~/Projects/opencode-llama, then `nix flake update opencode-llama`.
-    opencode-llama = {
-      url = "git+file:///home/melody/Projects/opencode-llama?ref=main";
+    # push in ~/Projects/llama-claw, then `nix flake update llama-claw`.
+    llama-claw = {
+      url = "git+file:///home/melody/Projects/llama-claw?ref=main";
       flake = false;
     };
     # Strata (https://github.com/Niko1221/Strata): RAM/SSD-tiered runtime for

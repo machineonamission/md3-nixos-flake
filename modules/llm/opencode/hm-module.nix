@@ -36,6 +36,11 @@ let
   secrets = "${home}/.config/opencode/secrets";
   catalog = import ../models { inherit lib; };
   llamaPlugin = cfg.llamaPlugin;
+  # llama-claw built from the input source (desktop); null on the tablet, so
+  # the npm closure is never fetched there. Layout: see ./llama-claw.nix.
+  llamaClawPkg =
+    if llamaPlugin != null then pkgs.callPackage ./llama-claw.nix { src = llamaPlugin; } else null;
+  llamaClaw = if llamaPlugin != null then "${llamaClawPkg}/lib/node_modules/llama-claw" else null;
 in
 {
   options.m2.opencode = {
@@ -63,14 +68,16 @@ in
     llamaPlugin = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
-      example = lib.literalExpression "inputs.opencode-llama";
+      example = lib.literalExpression "inputs.llama-claw";
       description = ''
-        Path to the opencode-llama plugin source (github:machineonamission/opencode-llama,
-        flake input with flake=false). When set, the plugin registers the
-        llama-swap provider itself (live discovery from the server, catalog
-        patched from ./llama-plugin.nix) and the hand-written llama-swap
-        provider in providers.nix is omitted. null keeps the hand-written
-        provider (tablet).
+        Path to the llama-claw source (github:machineonamission/llama-claw,
+        flake input with flake=false). When set, llama-claw is built into the
+        store (./llama-claw.nix) and its plugin registers the llama-swap
+        provider itself (live discovery from the server, catalog patched from
+        ./llama-plugin.nix, audio-aware request routing through its own
+        language package), the hand-written llama-swap provider in
+        providers.nix is omitted, and the `listen` audio MCP server is added.
+        null keeps the hand-written provider (tablet).
       '';
     };
   };
@@ -86,10 +93,10 @@ in
           catalog
           home
           secrets
-          llamaPlugin
+          llamaClaw
           ;
         # runtime for the `listen` audio MCP server; never forced on the
-        # tablet, where llamaPlugin is null and settings.nix omits the server
+        # tablet, where llamaClaw is null and settings.nix omits the server
         # (lazy: bun/ffmpeg are only referenced inside the optionalAttrs).
         bun = pkgs.bun;
         ffmpeg = pkgs.ffmpeg;

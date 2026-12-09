@@ -20,6 +20,23 @@
         "type": "github"
       }
     },
+    "llama-claw": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796827938,
+        "narHash": "sha256-TDUiVxt/l7LAEv/dzi+WvlCsvlKFTdddw0BVvZq15Tg=",
+        "ref": "main",
+        "rev": "11b9e36f8e8c9b1ca2e8ea0401331bb511f10587",
+        "revCount": 8,
+        "type": "git",
+        "url": "file:///home/melody/Projects/llama-claw"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "file:///home/melody/Projects/llama-claw"
+      }
+    },
     "llama-cpp": {
       "flake": false,
       "locked": {
@@ -121,32 +138,15 @@
         "type": "github"
       }
     },
-    "opencode-llama": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796182994,
-        "narHash": "sha256-o30cXguto9BDSXxOFAK1GM+gKuVHkrUlFZoOZ9LEPxE=",
-        "ref": "main",
-        "rev": "719d38cf11b7d6699568b357bb100a0e04c8366f",
-        "revCount": 7,
-        "type": "git",
-        "url": "file:///home/melody/Projects/opencode-llama"
-      },
-      "original": {
-        "ref": "main",
-        "type": "git",
-        "url": "file:///home/melody/Projects/opencode-llama"
-      }
-    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
+        "llama-claw": "llama-claw",
         "llama-cpp": "llama-cpp",
         "llama-cpp-ruby": "llama-cpp-ruby",
         "nixos-flatpak": "nixos-flatpak",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "opencode": "opencode",
-        "opencode-llama": "opencode-llama",
         "strata": "strata"
       }
     },

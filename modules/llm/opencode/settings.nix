@@ -20,9 +20,11 @@
   secrets,
   flavor ? "desktop",
   version,
-  # path to the opencode-llama plugin (flake input, desktop); null = no plugin,
-  # the llama-swap provider stays hand-written in providers.nix (tablet).
-  llamaPlugin ? null,
+  # store path to llama-claw's package directory
+  # (${llamaClawPkg}/lib/node_modules/llama-claw, built by llama-claw.nix from
+  # flake input `llama-claw`; desktop only), null = no plugin, the llama-swap
+  # provider stays hand-written in providers.nix (tablet).
+  llamaClaw ? null,
   # runtime for the `listen` audio MCP server (see mcp.servers below); null on
   # the tablet, which has no plugin.
   bun ? null,
@@ -55,7 +57,7 @@ in
 
   providers = import ./providers.nix {
     inherit lib catalog;
-    viaPlugin = llamaPlugin != null;
+    viaPlugin = llamaClaw != null;
   };
 
   plugins = [
@@ -71,14 +73,19 @@ in
     "opencode-models-discovery@latest" # only the llama-server provider uses it now
     "@machineonamission/opencode-resume" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
   ]
-  # llama-swap model discovery (limits, caps, effort variants) — replaces the
-  # hand-written llama-swap provider from providers.nix on the desktop.
-  ++ lib.optionals (llamaPlugin != null) [
+  # llama-swap model discovery + audio-aware routing (limits, caps, effort
+  # variants, input_audio lowering) — replaces the hand-written llama-swap
+  # provider from providers.nix on the desktop.
+  ++ lib.optionals (llamaClaw != null) [
     {
-      # toString: a flake input carries sourceInfo metadata; the config schema
-      # wants the plain store-path string.
-      package = toString llamaPlugin;
-      options = import ./llama-plugin.nix { inherit lib catalog; };
+      # plugin packages must be a DIRECTORY (config schema rejects .ts file
+      # paths); the provider package string is set by the plugin itself to
+      # file://<this>/src/index.ts (see llama-plugin.nix).
+      package = llamaClaw;
+      options = import ./llama-plugin.nix {
+        inherit lib catalog;
+        languagePackage = llamaClaw;
+      };
     }
   ];
 
@@ -133,17 +140,17 @@ in
     };
   }
   # `listen`: feeds audio files (recordings, voice notes) to the audio-input
-  # models. OpenCode's own attachment pipeline drops audio, but MCP tool
-  # results pass audio through to the model request. bun runs the TS directly
-  # from the flake input checkout; ffmpeg normalises everything else to the
-  # one format every path accepts (16 kHz mono WAV). Gated on llamaPlugin so
-  # the tablet (no plugin, no audio models) stays byte-identical.
-  // lib.optionalAttrs (llamaPlugin != null && bun != null && ffmpeg != null) {
+  # models. Native attachments (2.4.6) cover wav/mp3/mpeg straight, but listen
+  # normalizes EVERYTHING (aac/ogg/flac/…) to 16 kHz mono WAV — the one format
+  # every path accepts — and works from a path without re-uploading bytes.
+  # bun runs the zero-dep TS straight from the store path. Gated on llamaClaw
+  # so the tablet (no plugin, no audio models) stays byte-identical.
+  // lib.optionalAttrs (llamaClaw != null && bun != null && ffmpeg != null) {
     audio = {
       type = "local";
       command = [
         "${bun}/bin/bun"
-        "${llamaPlugin}/src/mcp-listen.ts"
+        "${llamaClaw}/src/mcp-listen.ts"
       ];
       environment = {
         FFMPEG = "${ffmpeg}/bin/ffmpeg";

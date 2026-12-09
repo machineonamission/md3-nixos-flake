@@ -49,27 +49,11 @@ let
   # home-manager's programs.opencode.validateFiles.config needs as
   # passthru.jsonschema.config. Generated the same way nixpkgs does.
   #
-  # Workaround 4 + 5: two more OpenCode gates found e2e-testing audio input
-  # (listen MCP server + gemma-4-12b-audio, 2026-12-02). Both must be patched
-  # for audio to reach the model; upstream `dev` still has both:
-  #
-  # 4. MEDIA_MIMES (packages/core/src/tool/read-filesystem.ts, used by the MCP
-  #    tool-result conversion) = images + PDF only; any other binary part —
-  #    including audio — becomes a "[Binary resource ... saved to ...]" text
-  #    stub before the request. Add the audio mimes the listen server emits.
-  #
-  # 5. OpenAI Chat protocol (packages/ai/src/protocols/openai-chat.ts) lowers
-  #    media parts to image_url/video_url/file(pdf) and hard-rejects
-  #    everything else ("OpenAI Chat does not support media type audio/wav")
-  #    — the only protocol in the tree that lowers audio to input_audio is
-  #    System One (packages/ai/src/protocols/system-one.ts), and llama.cpp's
-  #    chat-completions endpoint accepts input_audio just fine. Teach the OpenAI
-  #    Chat protocol the part shape (data = raw base64, format = mime subtype;
-  #    llama.cpp sniffs the bytes and ignores format anyway).
-  #
-  # The third gate is per-model capabilities.input, which OpenCode enforces at
-  # request assembly — no patch needed, the opencode-llama plugin sets it from
-  # Nix (llama-plugin.nix `audio = true` from the audioModel preset).
+  # (Historical: until 2.4.6 the bundle also carried two audio patches —
+  # MEDIA_MIMES in read-filesystem and an input_audio lowering in the OpenAI
+  # Chat protocol. OpenCode 2.4.6 gained native audio/video attachments, and
+  # llama-claw now lowers audio itself in its own language package, so both
+  # patches are gone: the stock bundle needs no source edits for audio.)
   opencode = (opencodePkgs.opencode.override { inherit node_modules; }).overrideAttrs (
     finalAttrs: old: {
       postPatch = (old.postPatch or "");
@@ -146,9 +130,11 @@ in
   home-manager.users.melody = {
     imports = [ ./hm-module.nix ];
     m2.opencode.package = opencode;
-    # opencode-llama: live llama-swap provider (replaces the hand-written
-    # llama-swap block in providers.nix on the desktop; tablet skips it by
-    # leaving the option null). See modules/llm/opencode/llama-plugin.nix.
-    m2.opencode.llamaPlugin = inputs.opencode-llama;
+    # llama-claw: llama-swap provider + live model discovery for OpenCode
+    # (replaces the hand-written llama-swap block in providers.nix on the
+    # desktop; tablet skips it by leaving the option null). Built into the
+    # store by modules/llm/opencode/llama-claw.nix; catalog from
+    # llama-plugin.nix. See ~/Projects/llama-claw.
+    m2.opencode.llamaPlugin = inputs.llama-claw;
   };
 }
