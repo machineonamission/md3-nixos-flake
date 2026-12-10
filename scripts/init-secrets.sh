@@ -85,7 +85,7 @@ fi
 
 # llama-swap: key + systemd env-file twin (same token)
 if ! is_placeholder llama-swap-key; then
-  openssl rand -base64 36 | tr -d "=+/" | cut -c1-40 > "$TMPD/lsk"
+  tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40 > "$TMPD/lsk"
   encrypt_from llama-swap-key "$TMPD/lsk"
   printf "LLAMA_SWAP_KEY=%s" "$(cat "$TMPD/lsk")" > "$TMPD/lse"
   encrypt_from llama-swap-service-env "$TMPD/lse"
@@ -101,7 +101,7 @@ if ! is_placeholder opencode-server-password; then
     printf "%s" "$PW" > "$TMPD/opw"
     echo "  using the existing live opencode service password"
   else
-    openssl rand -base64 36 | tr -d "=+/" | cut -c1-40 > "$TMPD/opw"
+    tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 40 > "$TMPD/opw"
     echo "  generated a new opencode server password (clients must re-pair)"
   fi
   encrypt_from opencode-server-password "$TMPD/opw"
