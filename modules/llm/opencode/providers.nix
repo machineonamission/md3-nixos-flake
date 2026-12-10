@@ -29,7 +29,7 @@
       apiKey = "{file:${secrets}/llama-swap-key}";
       modelsDiscovery = {
         enabled = true;
-        modelInfoFormat = "models.dev";
+        modelInfoFormat = "llama-swap";
         smartModelName = true;
       };
     };
