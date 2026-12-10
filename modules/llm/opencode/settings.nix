@@ -79,9 +79,12 @@ in
   ] ++ [
     {
         package = "@machine-squared/llama-claw";
-        options.servers.llama-swap = {
-            baseURL = "https://llama-swap.melhome.me/v1";
-            apiKey = "{file:${secrets}/llama-swap-key}";
+        options = {
+           matchPackage = "@machine-squared/llama-claw";
+            servers.llama-claw = {
+                baseURL = "https://llama-swap.melhome.me/v1";
+                apiKey = "{file:${secrets}/llama-swap-key}";
+            };
         };
     }
   ];

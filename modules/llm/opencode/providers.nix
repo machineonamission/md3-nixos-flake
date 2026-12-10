@@ -33,23 +33,11 @@
         smartModelName = true;
       };
     };
-    models.llama-server = {
-      name = "llama-server";
-      limit.context = 262144;
-      limit.output = 262144;
-      capabilities = {
-        tools = true;
-        input = [
-          "text"
-          "image"
-        ];
-        output = [ "text" ];
-      };
-    };
   };
-  llama-swap = {
-    package = "llama-claw";
+  llama-claw = {
+    package = "@machine-squared/llama-claw";
     settings = {
+      modelsDiscovery.enabled = false;
       baseURL = "https://llama-swap.melhome.me/v1";
       apiKey = "{file:${secrets}/llama-swap-key}";
     };
