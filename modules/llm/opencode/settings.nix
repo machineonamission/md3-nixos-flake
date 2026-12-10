@@ -79,7 +79,10 @@ in
   ] ++ [
     {
         package = "@machine-squared/llama-claw";
-        options.servers.llama-swap.baseURL = "https://llama-swap.melhome.me/v1";
+        options.servers.llama-swap = {
+            baseURL = "https://llama-swap.melhome.me/v1";
+            apiKey = "{file:${secrets}/llama-swap-key}";
+        };
     }
   ];
   # llama-swap model discovery (limits, caps, effort variants) — replaces the

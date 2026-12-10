@@ -49,7 +49,10 @@
   };
   llama-swap = {
     package = "llama-claw";
-    settings.baseURL = "https://llama-swap.melhome.me/v1";
+    settings = {
+      baseURL = "https://llama-swap.melhome.me/v1";
+      apiKey = "{file:${secrets}/llama-swap-key}";
+    };
   };
 }
 # // lib.optionalAttrs (flavor == "desktop") {
