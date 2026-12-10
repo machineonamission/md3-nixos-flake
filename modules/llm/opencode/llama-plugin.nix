@@ -38,7 +38,7 @@
   secrets,
 }:
 let
-  url = "https://llama-swap.melhome.me/v1"; # via MelServer3's NPM, reachable anywhere
+  url = "http://llama-swap.melhome.me/v1"; # via MelServer3's NPM, reachable anywhere
 
   specs = catalog.models // lib.mapAttrs (_: p: p.spec) catalog.profiles;
 

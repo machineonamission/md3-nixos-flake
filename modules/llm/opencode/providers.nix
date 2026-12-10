@@ -48,20 +48,20 @@
     };
   };
 }
-// lib.optionalAttrs (flavor == "desktop") {
-  # Strata's engine runs on this desktop only, next to llama-swap: localhost,
-  # never a LAN address (the config must work off the home network too).
-  strata = {
-    name = "strata";
-    package = "@opencode/ai/providers/openai-compatible";
-    settings = {
-      baseURL = "http://127.0.0.1:8080/v1";
-      apiKey = "strata-local";
-      modelsDiscovery = {
-        enabled = true;
-        modelInfoFormat = "models.dev";
-        smartModelName = true;
-      };
-    };
-  };
-}
+# // lib.optionalAttrs (flavor == "desktop") {
+#   # Strata's engine runs on this desktop only, next to llama-swap: localhost,
+#   # never a LAN address (the config must work off the home network too).
+#   strata = {
+#     name = "strata";
+#     package = "@opencode/ai/providers/openai-compatible";
+#     settings = {
+#       baseURL = "http://127.0.0.1:8080/v1";
+#       apiKey = "strata-local";
+#       modelsDiscovery = {
+#         enabled = true;
+#         modelInfoFormat = "models.dev";
+#         smartModelName = true;
+#       };
+#     };
+#   };
+# }
