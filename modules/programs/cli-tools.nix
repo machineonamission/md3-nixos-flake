@@ -22,5 +22,8 @@
     unrar
     p7zip
     rar
+
+    ragenix
+    age
   ];
 }

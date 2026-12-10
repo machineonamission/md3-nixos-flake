@@ -4,23 +4,23 @@ Generates everything in ~/.config/opencode: opencode.json, dcp.jsonc, the
 global AGENTS.md and M2-GIT-GITHUB.md (from `global/`), and a README saying so.
 They are read-only store symlinks: edit these Nix files and rebuild, never the output.
 
-- `hm-module.nix`: shared home-manager module. The desktop (this repo) and the
-  tablet (~/Projects/tablet-home) both build their config from it.
-  `m2.opencode.host` picks `desktop` or `tablet`.
+- `hm-module.nix`: shared home-manager module. The desktop (this repo), the
+  tablet (~/Projects/tablet-home, via the `homeManagerModules.opencode` flake
+  output) and the WSL laptop host (this repo, `hosts/mellaptop5/`) all build
+  their config from it. `m2.opencode.host` picks `desktop`, `tablet` or `wsl`.
 - `global/`: the global instruction files. `AGENTS.global.md` becomes
   ~/.config/opencode/AGENTS.md (named differently so it isn't loaded as this
   directory's AGENTS.md).
 - `settings.nix`: the whole opencode.json.
-- `providers.nix`: models from `../models`. `permissions.nix`: agents and rules.
+- `providers.nix`: providers other than llama-swap — that one is registered at
+  runtime by the `opencode-llama` plugin, no model list in git. `permissions.nix`: agents and rules.
 - `dcp.nix`: the DCP plugin. DCP manages context; native compaction is the last resort.
-- `llama-claw.nix`: buildNpmPackage for the `llama-claw` input (source in
-  ~/Projects/llama-claw, github:machineonamission/llama-claw); Bump the
-  npmDepsHash after regenerating package-lock.json (node_modules must be
-  ABSENT during `npm install --package-lock-only` or npm writes a hashless lock).
-- `llama-plugin.nix`: options for the `llama-claw` plugin (desktop), which
-  registers the llama-swap provider at runtime (live discovery, Nix-authoritative
-  catalog, audio-aware routing through llama-claw's own language package).
-- `default.nix`: desktop wiring + opencode packages from the `opencode` flake input.
+- `llama-plugin.nix`: options for the `opencode-llama` plugin (desktop), which
+  registers the llama-swap provider at runtime.
+- `package.nix`: the opencode CLI + desktop app builds from the `opencode`
+  flake input (plain function, not a module). Shared by `default.nix` (desktop)
+  and `hosts/mellaptop5/` (laptop, CLI only): same version + same M² identity wrapper.
+- `default.nix`: desktop wiring.
 - `serve.nix`: `opencode serve --service` user unit.
 
 Rules:

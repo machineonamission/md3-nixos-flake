@@ -11,6 +11,7 @@
   strata-pkgs, # modules/llm/strata — Strata engine/python packaging + launchers (this file keeps only the entry kind)
   fitTarget, # meldesktop.llm.fitTarget: the mode's --fit headroom (MiB); a spec's `fitt` overrides
   titleDevice, # meldesktop.llm.titleDevice: "Vulkan0" (iGPU idle) or "cpu" (desktop owns the iGPU: saver/igpu)
+  compactionHeadroomPct, # models/default.nix: reply room below ctx when a spec has no inputLimit
 }:
 let
   # Upstream's own Nix expression from a llama.cpp source tree (it tracks the
@@ -247,6 +248,46 @@ let
     context = s.ctx;
   };
 
+  # ---- Discovery metadata (one block, every entry kind) ----------------------
+  # llama-swap serves each entry's `metadata` verbatim under `meta.llamaswap`
+  # on /v1/models — the block discovery clients (the llama-claw OpenCode
+  # plugin, opencode-models-discovery, ...) read. It is DERIVED from the spec
+  # here, once: efforts ladder, default effort, limits and thinking mode are
+  # already defined in presets.nix/models.nix, and per-model or per-kind
+  # metadata would only be a second source of truth waiting to drift.
+  #   reasoning.efforts   — levels the chat template accepts (spec `efforts`;
+  #                         [] = no selectable levels: always-thinking, or
+  #                         none at all)
+  #   reasoning.default   — the spec's default effort (`effort`); "none" =
+  #                         thinking off via chat_template_kwargs
+  #                         .enable_thinking=false (the #noreasoning variant)
+  #   reasoning.supported — false = thinking is off server-side no matter what
+  #                         the request says (voice: -rea off; audio models
+  #                         without a thinking mode): clients must not build
+  #                         effort variants. (spec `thinking`, default true)
+  #   input_limit         — the room OpenCode may spend on a prompt (its
+  #                         compaction point, compaction.buffer = 0): the
+  #                         tiered spec's inputLimit (serve.sh reserves the
+  #                         thinking + answer room), else ctx minus the
+  #                         compaction headroom — the exact rule opencode/
+  #                         llama-plugin.nix and dcp.nix derive, so limits and
+  #                         DCP thresholds agree whichever path discovers them.
+  inputLimitFor = s: s.inputLimit or (s.ctx - s.ctx * compactionHeadroomPct / 100);
+  metaFor = s: {
+    # max_input_tokens duplicates capabilities.context on purpose: the
+    # top-level field only exists when capabilities do, and llama-claw reads
+    # the meta key as its context fallback (selectors have no capabilities —
+    # llama-swap renders none for them).
+    max_input_tokens = s.ctx;
+    max_output_tokens = s.maxOutput;
+    input_limit = inputLimitFor s;
+    reasoning = {
+      supported = s.thinking or true;
+      efforts = s.efforts or [ ];
+      default = s.effort;
+    };
+  };
+
   # Main coder on the RTX (CUDA0), full APEX-I-NanoPlus flag set.
   # s.ruby runs it on the ruriww fork's binary: same llama-server flags (the fork
   # has --fit/--repack/--cache-idle-slots), plus its Qwen4Exp model-graph
@@ -300,13 +341,13 @@ let
     checkEndpoint = "/health";
     capabilities = capabilities s;
     # surfaced verbatim in /v1/models meta.llamaswap
-    metadata = {
-      hf_repo = s.hf;
-      inherit (s) quant;
-      max_input_tokens = s.ctx;
-      max_output_tokens = s.maxOutput;
-    }
-    // lib.optionalAttrs (s.hfFile != null) { hf_file = s.hfFile; };
+    metadata =
+      (metaFor s)
+      // {
+        hf_repo = s.hf;
+        inherit (s) quant;
+      }
+      // lib.optionalAttrs (s.hfFile != null) { hf_file = s.hfFile; };
   };
 
   # Tiny always-ready title model; ttl unloads it after 120 s idle.
@@ -334,10 +375,7 @@ let
     ];
     checkEndpoint = "/health";
     ttl = 120;
-    metadata = {
-      max_input_tokens = s.ctx;
-      max_output_tokens = s.maxOutput;
-    };
+    metadata = metaFor s;
     capabilities = capabilities s;
   };
   # Home Assistant voice model. ttl and VRAM claim are set in llama-swap/default.nix
@@ -398,10 +436,8 @@ let
       ++ s.extra
     );
     checkEndpoint = "/health";
-    metadata = {
+    metadata = (metaFor s) // {
       hf_repo = s.hf;
-      max_input_tokens = s.ctx;
-      max_output_tokens = s.maxOutput;
     };
     capabilities = capabilities s;
   };
@@ -451,14 +487,14 @@ let
     );
     checkEndpoint = "/health";
     capabilities = capabilities s;
-    metadata = {
-      hf_repo = s.hf;
-      inherit (s) quant;
-      max_input_tokens = s.ctx;
-      max_output_tokens = s.maxOutput;
-    }
-    // lib.optionalAttrs (s.hfFile != null) { hf_file = s.hfFile; }
-    // lib.optionalAttrs (s.mmprojUrl != null) { mmproj_url = s.mmprojUrl; };
+    metadata =
+      (metaFor s)
+      // {
+        hf_repo = s.hf;
+        inherit (s) quant;
+      }
+      // lib.optionalAttrs (s.hfFile != null) { hf_file = s.hfFile; }
+      // lib.optionalAttrs (s.mmprojUrl != null) { mmproj_url = s.mmprojUrl; };
   };
 
   # The numbers OpenCode is told about a tiered model (presets.nix tieredModel) are
@@ -533,10 +569,8 @@ let
       env = [ "HOME=/var/cache/llama-swap" ];
       checkEndpoint = "/health";
       capabilities = capabilities s;
-      metadata = {
+      metadata = (metaFor s) // {
         inherit (s) quant;
-        max_input_tokens = s.ctx;
-        max_output_tokens = s.maxOutput;
       };
     };
 
@@ -561,10 +595,8 @@ let
     env = [ "HOME=/var/cache/llama-swap" ];
     checkEndpoint = "/health";
     capabilities = capabilities s;
-    metadata = {
+    metadata = (metaFor s) // {
       inherit (s) quant;
-      max_input_tokens = s.ctx;
-      max_output_tokens = s.maxOutput;
     };
   };
 in
@@ -573,6 +605,7 @@ in
     llama-cpp
     llama-cpp-ruby
     tieredServe
+    metaFor
     ;
   entry =
     s:

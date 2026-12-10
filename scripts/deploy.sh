@@ -13,8 +13,9 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 # We're root now: sync the repo into the deployed config dir, then rebuild.
+# (--flake: the multi-host root flake has one nixosConfiguration per machine.)
 echo "Syncing ${REPO} -> /etc/nixos ..."
 rsync -a --exclude='.git' --exclude='.git/*' "${REPO}/" /etc/nixos/
 cd /etc/nixos
 echo "Building and switching to the new system..."
-nixos-rebuild switch
+nixos-rebuild switch --flake .#MelDesktop3

@@ -38,8 +38,6 @@
     podman-desktop
     powershell
     prismlauncher
-    rustc
-    rustup
     # Note: clippy, cargo-fmt are managed by rustup toolchain — don't list separately (causes path conflicts)
     shotcut
     sqlite
@@ -180,7 +178,10 @@
   programs.direnv.enable = true;
   programs.git = {
     enable = true;
-    settings.user = (builtins.head osConfig.programs.git.config).user; # one identity, defined in modules/programs/git.nix
+    settings = {
+      user = (builtins.head osConfig.programs.git.config).user;
+      core.fileMode = false;
+      }; # one identity, defined in modules/programs/git.nix
   };
   programs.bash = {
     enable = true;

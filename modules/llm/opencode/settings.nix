@@ -2,12 +2,14 @@
 #
 # Secrets are NOT in here: this repo is public and the generated file lands in
 # the world-readable /nix/store. OpenCode substitutes `{file:<path>}` (and
-# `{env:VAR}`) in any string when it loads the config, so the values are read
-# from `secrets` (outside git, see hm-module.nix) at runtime.
+# `{env:VAR}`) in any string when it loads the config (packages/core/src/config/
+# variable.ts — covers provider settings AND plugin options), so values are read
+# from `secrets` at runtime. Those files are agenix-managed
+# (modules/system/hm-secrets.nix) — never hand-written.
 #
-# `flavor`: "desktop" | "tablet" (set by hm-module.nix from m2.opencode.host).
+# `flavor`: "desktop" | "tablet" | "wsl" (set by hm-module.nix from m2.opencode.host).
 # Everything is shared byte-for-byte between machines EXCEPT the references
-# and local plugins listed under `isDesktop` below — the tablet can't see
+# and local plugins listed under `isDesktop` below — the tablet/wsl can't see
 # /etc/nixos or the LLama-GUI checkout, and has no desktop-only local plugin.
 #
 # `version`: the opencode package's version (machines can run different ones:
@@ -20,11 +22,9 @@
   secrets,
   flavor ? "desktop",
   version,
-  # store path to llama-claw's package directory
-  # (${llamaClawPkg}/lib/node_modules/llama-claw, built by llama-claw.nix from
-  # flake input `llama-claw`; desktop only), null = no plugin, the llama-swap
-  # provider stays hand-written in providers.nix (tablet).
-  llamaClaw ? null,
+  # path to the opencode-llama plugin (flake input, desktop); null = no plugin,
+  # the llama-swap provider stays hand-written in providers.nix (tablet).
+  llamaPlugin ? null,
   # runtime for the `listen` audio MCP server (see mcp.servers below); null on
   # the tablet, which has no plugin.
   bun ? null,
@@ -56,8 +56,11 @@ in
   };
 
   providers = import ./providers.nix {
-    inherit lib catalog;
-    viaPlugin = llamaClaw != null;
+    inherit
+      lib
+      secrets
+      flavor
+      ;
   };
 
   plugins = [
@@ -65,26 +68,40 @@ in
     "opencode-tps-meter"
     "opencode-wakatime"
     "@mohak34/opencode-notifier"
-    "@upstash/context7-opencode"
+    #"@upstash/context7-opencode"
     "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
     "@nandoblanco/opencode-local-search"
     "@nandoblanco/opencode-local-memory"
     "@nandoblanco/opencode-local-backup"
-    "opencode-models-discovery@latest" # only the llama-server provider uses it now
+    # "opencode-models-discovery@latest" # only the llama-server provider uses it now
     "@machineonamission/opencode-resume" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
-  ]
-  # llama-swap model discovery + audio-aware routing (limits, caps, effort
-  # variants, input_audio lowering) — replaces the hand-written llama-swap
-  # provider from providers.nix on the desktop.
-  ++ lib.optionals (llamaClaw != null) [
+    
+  ] ++ [
     {
-      # plugin packages must be a DIRECTORY (config schema rejects .ts file
-      # paths); the provider package string is set by the plugin itself to
-      # file://<this>/src/index.ts (see llama-plugin.nix).
-      package = llamaClaw;
+        package = "@machine-squared/llama-claw";
+        options = {
+           matchPackage = "@machine-squared/llama-claw";
+            servers.llama-claw = {
+                baseURL = "https://llama-swap.melhome.me/v1";
+                apiKey = "{file:${secrets}/llama-swap-key}";
+            };
+        };
+    }
+  ]
+  # llama-swap model discovery (limits, caps, effort variants) — replaces the
+  # hand-written llama-swap provider from providers.nix on the desktop.
+  ++ lib.optionals (llamaPlugin != null) [
+    {
+      # toString: a flake input carries sourceInfo metadata; the config schema
+      # wants the plain store-path string.
+      package = toString llamaPlugin;
       options = import ./llama-plugin.nix {
-        inherit lib catalog;
-        languagePackage = llamaClaw;
+        inherit
+          lib
+          catalog
+          flavor
+          secrets
+          ;
       };
     }
   ];
@@ -140,17 +157,17 @@ in
     };
   }
   # `listen`: feeds audio files (recordings, voice notes) to the audio-input
-  # models. Native attachments (2.4.6) cover wav/mp3/mpeg straight, but listen
-  # normalizes EVERYTHING (aac/ogg/flac/…) to 16 kHz mono WAV — the one format
-  # every path accepts — and works from a path without re-uploading bytes.
-  # bun runs the zero-dep TS straight from the store path. Gated on llamaClaw
-  # so the tablet (no plugin, no audio models) stays byte-identical.
-  // lib.optionalAttrs (llamaClaw != null && bun != null && ffmpeg != null) {
+  # models. OpenCode's own attachment pipeline drops audio, but MCP tool
+  # results pass audio through to the model request. bun runs the TS directly
+  # from the flake input checkout; ffmpeg normalises everything else to the
+  # one format every path accepts (16 kHz mono WAV). Gated on llamaPlugin so
+  # the tablet (no plugin, no audio models) stays byte-identical.
+  // lib.optionalAttrs (llamaPlugin != null && bun != null && ffmpeg != null) {
     audio = {
       type = "local";
       command = [
         "${bun}/bin/bun"
-        "${llamaClaw}/src/mcp-listen.ts"
+        "${llamaPlugin}/src/mcp-listen.ts"
       ];
       environment = {
         FFMPEG = "${ffmpeg}/bin/ffmpeg";

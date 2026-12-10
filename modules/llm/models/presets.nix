@@ -537,6 +537,11 @@ let
       kind = "voice";
       tools = true;
       image = false;
+      # thinking is forced off (-rea off, budget 0): the llama-swap discovery
+      # metadata (llama-swap/helpers.nix metaFor) reads `thinking` to mark
+      # reasoning.supported = false, so no client builds effort variants for a
+      # voice model that would ignore them.
+      thinking = false;
       maxOutput = 512;
       reasoningBudget = 0;
       effort = "none";

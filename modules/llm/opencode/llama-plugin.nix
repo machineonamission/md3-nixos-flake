@@ -1,17 +1,21 @@
-# llama-plugin.nix — plugin options for llama-claw (flake input `llama-claw`,
-# local checkout ~/Projects/llama-claw).
+# llama-plugin.nix — options for the opencode-llama plugin
+# (github:Machine-Squared/opencode-llama, flake input `opencode-llama`).
 #
 # The plugin registers the `llama-swap` OpenCode provider itself (package
-# rewritten to llama-claw's own store-routed language entrypoint) and
-# discovers the live catalog from the server: /v1/models + /running, polled
-# every refreshMs. That's how models added to llama-swap outside this repo
-# still show up.
+# "@opencode/ai/providers/openai-compatible", headerTimeout/chunkTimeout false
+# built in) and discovers the live catalog from the server: /v1/models, plus
+# /props?model=<id> for LOADED models only (never triggers a swap). That's how
+# models added to llama-swap outside this repo still show up, and how the ruby
+# fork's chat_template_caps ladder reaches OpenCode. NO static model list is
+# baked into opencode.json anymore (providers.nix keeps llama-swap out on
+# purpose) — the server is the source of the list; Nix only supplies the truth
+# it can't report.
 #
-# Nix stays authoritative: every catalog entry is passed as `extraModels` with
-# the full truth from modules/llm/models — name, limits (ctx / inputLimit /
-# maxOutput), tools, image, audio, the model's effort ladder, and its default
-# effort (model-level settings.reasoningEffort). The plugin merges each
-# extraModels entry OVER the discovered one, so:
+# Nix stays authoritative on metadata: every catalog entry is passed as
+# `extraModels` with the full truth from modules/llm/models — name, limits
+# (ctx / inputLimit / maxOutput), tools, image, audio, the model's effort
+# ladder, and its default effort. The plugin merges each extraModels entry OVER
+# the discovered one, so:
 #   * the Nix limits always win (the fork's /props currently reports only
 #     ["max"] as effort levels — the server's honest-but-incomplete view),
 #   * profiles/selectors get the ctx this file computes (swap serves none),
@@ -19,21 +23,22 @@
 #     (serve --service boots before swap has models loaded),
 #   * `#noreasoning` variants come from the plugin (reasoningEffort "none" +
 #     chat_template_kwargs.enable_thinking=false — same payload as before).
+# A model NOT in the catalog is still discovered and listed (unpatched);
+# llama-plugin.nix is metadata, not a whitelist.
 #
-# When this file is used, providers.nix must NOT also declare the llama-swap
-# provider (settings.nix handles that via `llamaClaw`).
-#
-# `languagePackage`: the store path of llama-claw's package directory
-# (buildNpmPackage layout), passed by settings.nix; requests route through
-# llama-claw's own `model()` so audio media reaches the request body
-# (OpenAI Chat + input_audio lowering — the stock package rejects audio).
+# auth: llama-swap.melhome.me is a public endpoint enforcing apiKeys; the key
+# is the llama-swap-key agenix secret, referenced as {file:...} (OpenCode
+# substitutes config strings at load time, including plugin options).
+# Desktop uses 127.0.0.1 (it RUNS llama-swap); laptop/tablet use the domain —
+# no LAN IPs anywhere in this tree.
 {
   lib,
   catalog,
-  languagePackage,
+  flavor ? "desktop",
+  secrets,
 }:
 let
-  host = "192.168.0.3"; # this desktop on the LAN (llama-swap listens on 0.0.0.0)
+  url = "https://llama-swap.melhome.me/v1"; # via MelServer3's NPM, reachable anywhere
 
   specs = catalog.models // lib.mapAttrs (_: p: p.spec) catalog.profiles;
 
@@ -46,14 +51,14 @@ let
     # where OpenCode auto-compacts (compaction.buffer = 0): the spec's inputLimit
     # (tiered: ctx minus the server's thinking + answer room, presets.nix), else
     # ctx minus compactionHeadroomPct for the reply (models/default.nix) — same
-    # rule as providers.nix, so plugin and hand-written paths agree.
+    # rule as dcp.nix derives, so limits and DCP thresholds agree.
     input = s.inputLimit or (s.ctx - s.ctx * catalog.compactionHeadroomPct / 100);
     output = s.maxOutput;
     inherit (s) tools image;
     # audio-INPUT model (presets.nix audioModel sets `audio = true`; plain
     # models and profiles have no audio attr). OpenCode gates every audio part
-    # on capabilities.input containing "audio" — without this flag a `listen`
-    # tool result becomes an "does not support audio input" error string.
+    # on capabilities.input containing "audio" — without this flag the listen
+    # MCP tool result becomes an "does not support audio input" error string.
     audio = s.audio or false;
     efforts =
       s.efforts or [
@@ -62,23 +67,20 @@ let
         "high"
       ];
     # the model's default effort (llama-swap/<id> without a #variant), same
-    # as the hand-written provider did: request-body reasoning_effort.
+    # as the old hand-written provider did: request-body reasoning_effort.
     settings.reasoningEffort = s.effort;
   };
 in
 {
   refreshMs = 60000;
-
-  # Route llama-swap requests through llama-claw's own provider entrypoint.
-  # The bare name "llama-claw" only resolves when OpenCode's cwd is the repo;
-  # in the store the package must be addressed by file:// URL (loadPackage
-  # passes it straight to dynamic import).
-  languagePackage = "file://${languagePackage}/src/index.ts";
-
-  # id keeps ids stable: llama-swap/<id>#<effort> refs everywhere.
-  servers.llama-swap = {
-    displayName = "LLama Swap";
-    baseURL = "http://${host}:${toString catalog.port}/v1";
-    extraModels = lib.mapAttrsToList toExtra specs;
-  };
+  servers = [
+    {
+      inherit url;
+      id = "llama-swap"; # keep ids stable: llama-swap/<id>#<effort> refs everywhere
+      name = "LLama Swap";
+      kind = "llama-swap"; # fixed: skip the /api/version probe, deterministic
+      apiKey = "{file:${secrets}/llama-swap-key}";
+      extraModels = lib.mapAttrsToList toExtra specs;
+    }
+  ];
 }

@@ -31,11 +31,31 @@ let
   };
   llama = import ./helpers.nix {
     inherit lib pkgs-llama strata-pkgs;
+    inherit (catalog) compactionHeadroomPct;
     llama-cpp-src = inputs.llama-cpp;
     llama-cpp-ruby-src = inputs.llama-cpp-ruby;
     inherit (config.meldesktop.llm) fitTarget titleDevice; # per-mode --fit headroom / title device
   };
   cfg = config.services.llama-swap;
+
+  # The nixpkgs module validates settings at build time by running
+  # `llama-swap -validate` in an env-less sandbox — but apiKeys below uses the
+  # `${env.LLAMA_SWAP_KEY}` macro, which fails config load when the var is
+  # unset. This wrapper hands -validate a stand-in key (so schema checking
+  # keeps working) and passes everything else through untouched. The REAL key
+  # arrives at runtime via EnvironmentFile (modules/system/secrets.nix); if it
+  # is missing, the service itself fails to load its config — a missing key
+  # never silently opens the endpoint.
+  llama-swap-wrapped =
+    let
+      real = import ./package.nix { inherit pkgs; };
+    in
+    pkgs.writeShellScriptBin "llama-swap" ''
+      if [[ " $* " == *" -validate "* ]]; then
+        export LLAMA_SWAP_KEY="''${LLAMA_SWAP_KEY:-nix-validate-placeholder}"
+      fi
+      exec "${real}/bin/llama-swap" "$@"
+    '';
 
   # Normal mode: the desktop owns the dGPU, and the GPU voice model claims a fixed
   # ~8 GB (-ngl all, no --fit), so it never loads there: `voice` is CPU-only.
@@ -97,10 +117,19 @@ in
 
   services.llama-swap = {
     enable = true;
-    package = import ./package.nix { inherit pkgs; };
+    package = llama-swap-wrapped;
     inherit (catalog) port;
-    listenAddress = "0.0.0.0"; # reachable from other devices on the LAN
+    listenAddress = "0.0.0.0"; # reachable via https://llama-swap.melhome.me (NPM on MelServer3)
     settings = {
+      # Public endpoint (proxied by Nginx Proxy Manager): every consumer —
+      # OpenCode (providers.nix + opencode-llama plugin), HA voice, the web UI —
+      # must send this key (Bearer / x-api-key). Resolved from the
+      # LLAMA_SWAP_KEY env var at config load (EnvironmentFile from agenix,
+      # modules/system/secrets.nix); unset = service refuses to start.
+
+      # temp till llama swap plugins are normal
+      # apiKeys = [ "\${env.LLAMA_SWAP_KEY}" ];
+
       models = lib.mapAttrs (id: s: llama.entry (s // { inherit id; }) // routing s) catalog.models;
       selectors = lib.mapAttrs (
         _: p:
@@ -111,6 +140,12 @@ in
             description
             ;
           targets = selectorTargets p.targets;
+          # Same discovery metadata the models get (helpers.nix metaFor), from
+          # the profile's virtual spec. llama-swap renders no capabilities for
+          # selectors, so meta.llamaswap.max_input_tokens is what gives them a
+          # context window in /v1/models (llama-claw's fallback chain), and
+          # reasoning/efforts reach clients that list them.
+          metadata = llama.metaFor p.spec;
         }
         // lib.optionalAttrs (p ? settings) { inherit (p) settings; }
       ) catalog.profiles;

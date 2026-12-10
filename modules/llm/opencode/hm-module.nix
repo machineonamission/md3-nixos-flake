@@ -3,9 +3,13 @@
 #   * desktop (MelDesktop3, NixOS): imported via home-manager.users.melody.imports
 #     from ./default.nix (flavor `desktop`, the default -> output byte-identical
 #     to what the old inline block generated).
-#   * tablet (Arch, standalone home-manager): the tablet flake takes this repo
-#     as an input and imports this file. Flavor `tablet` drops the references
-#     and plugins that only exist on the desktop.
+#   * tablet (Arch, standalone home-manager): the tablet flake imports this
+#     repo's `homeManagerModules.opencode` flake output. Flavor `tablet`.
+#   * wsl (NixOS on the Windows laptop, ../../hosts/mellaptop5/): flavor `wsl`.
+#
+# All three set m2.opencode.llamaPlugin (github:Machine-Squared/opencode-llama):
+# the plugin registers the llama-swap provider with LIVE discovery, so no model
+# list is baked into opencode.json anywhere (providers.nix keeps llama-swap out).
 #
 # Everything in ~/.config/opencode that matters is generated here:
 #   opencode.json  — programs.opencode.settings, schema-validated at build time
@@ -36,11 +40,6 @@ let
   secrets = "${home}/.config/opencode/secrets";
   catalog = import ../models { inherit lib; };
   llamaPlugin = cfg.llamaPlugin;
-  # llama-claw built from the input source (desktop); null on the tablet, so
-  # the npm closure is never fetched there. Layout: see ./llama-claw.nix.
-  llamaClawPkg =
-    if llamaPlugin != null then pkgs.callPackage ./llama-claw.nix { src = llamaPlugin; } else null;
-  llamaClaw = if llamaPlugin != null then "${llamaClawPkg}/lib/node_modules/llama-claw" else null;
 in
 {
   options.m2.opencode = {
@@ -48,12 +47,15 @@ in
       type = lib.types.enum [
         "desktop"
         "tablet"
+        "wsl"
       ];
       default = "desktop";
       description = ''
         Which machine flavor of the shared OpenCode config to generate.
         `desktop` includes the desktop-only references (nixos-config,
-        llama-gui-presets) and local plugins; `tablet` leaves them out.
+        llama-gui-presets) and local plugins; `tablet` and `wsl` leave them
+        out (the llama-swap provider then stays hand-written in
+        providers.nix, pointed at the desktop over the LAN).
       '';
     };
     package = lib.mkOption {
@@ -68,16 +70,14 @@ in
     llamaPlugin = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
-      example = lib.literalExpression "inputs.llama-claw";
+      example = lib.literalExpression "inputs.opencode-llama";
       description = ''
-        Path to the llama-claw source (github:machineonamission/llama-claw,
-        flake input with flake=false). When set, llama-claw is built into the
-        store (./llama-claw.nix) and its plugin registers the llama-swap
-        provider itself (live discovery from the server, catalog patched from
-        ./llama-plugin.nix, audio-aware request routing through its own
-        language package), the hand-written llama-swap provider in
-        providers.nix is omitted, and the `listen` audio MCP server is added.
-        null keeps the hand-written provider (tablet).
+        Path to the opencode-llama plugin source (github:machineonamission/opencode-llama,
+        flake input with flake=false). When set, the plugin registers the
+        llama-swap provider itself (live discovery from the server, catalog
+        patched from ./llama-plugin.nix) and the hand-written llama-swap
+        provider in providers.nix is omitted. null keeps the hand-written
+        provider (tablet).
       '';
     };
   };
@@ -93,10 +93,10 @@ in
           catalog
           home
           secrets
-          llamaClaw
+          llamaPlugin
           ;
         # runtime for the `listen` audio MCP server; never forced on the
-        # tablet, where llamaClaw is null and settings.nix omits the server
+        # tablet, where llamaPlugin is null and settings.nix omits the server
         # (lazy: bun/ffmpeg are only referenced inside the optionalAttrs).
         bun = pkgs.bun;
         ffmpeg = pkgs.ffmpeg;
@@ -135,8 +135,8 @@ in
 
         Everything that configures OpenCode here is a read-only symlink into the
         Nix store, built by the shared home-manager module in
-        machineonamission/nixos-v4 (~/Projects/NIXOS on the desktop):
-        modules/llm/opencode/hm-module.nix.
+        machineonamission/md3-nixos-flake (~/Projects/NIXOS on the desktop;
+        flake input `m2` on the tablet): modules/llm/opencode/hm-module.nix.
 
         - opencode.json  <- modules/llm/opencode/settings.nix (+ providers, permissions)
         - dcp.jsonc      <- modules/llm/opencode/dcp.nix
@@ -145,7 +145,7 @@ in
         - this README    <- hm-module.nix
 
         To change any of them: edit the Nix source, then `nixos-rebuild` (desktop)
-        or `home-manager switch` (tablet, after `nix flake update nixos-v4`).
+        or `home-manager switch` (tablet, after `nix flake update m2`).
         Never create opencode.jsonc here: it loads on top of opencode.json and wins.
 
         NOT generated (local state, never in git): secrets/ (tokens, referenced

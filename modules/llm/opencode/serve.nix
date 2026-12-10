@@ -1,14 +1,46 @@
-# `opencode serve --service` as a user unit, started with melody's session (every mode; headless autologins on the TTY).
-# Host/port/CORS/password come from opencode's own service config (`opencode service get` / `set`), not from here.
+# `opencode serve --service` as a user unit, started with melody's session
+# (every mode; headless autologins on the TTY).
 #
-# Desktop <-> service registration mismatch (2.4.3, 2026-11-30): the flake's CLI is built
-# with OPENCODE_CHANNEL=prod (nix/opencode.nix) and registers itself in
-# ~/.local/state/opencode/service-prod.json, but the packaged desktop looks up the default
-# service.json (it only uses a channel file for `local`). It then sees no service, spawns
-# `serve --service` contenders that exit at once (one is already running) and dies with
-# "Timed out waiting for the background service to start". service.json -> service-prod.json
-# makes the desktop find, probe and reuse this unit. Drop it once upstream fixes the lookup.
-{ config, pkgs, ... }:
+# Service config is DECLARATIVE (it used to be runtime `opencode service set`
+# state, which only survived on one machine): an ExecStartPre script re-applies
+# hostname/port/password from Nix + agenix on every start, and the unit then
+# execs `opencode serve --service`, which reads that state (packages/cli/src/
+# server-process.ts: service mode uses the persisted password, NOT
+# OPENCODE_SERVER_PASSWORD — which is why this isn't HM's programs.opencode.web
+# unit: web.enable runs plain `opencode serve` + env password, and the desktop
+# app would never find it via the channel registration file).
+#
+# hostname 0.0.0.0 + port 4096: opencode.melhome.me (Nginx Proxy Manager on
+# MelServer3) forwards here. The password (agenix: opencode-server-password,
+# {file:...} never in the store) gates it: NPM proxies plain TCP, so without
+# the password anyone holding the URL would own a shell.
+#
+# Desktop <-> service registration mismatch (2.4.3, 2026-11-30): the flake's CLI
+# is built with OPENCODE_CHANNEL=prod (nix/opencode.nix) and registers itself in
+# ~/.local/state/opencode/service-prod.json, but the packaged desktop looks up
+# the default service.json (it only uses a channel file for `local`). It then
+# sees no service, spawns `serve --service` contenders that exit at once (one is
+# already running) and dies with "Timed out waiting for the background service
+# to start". service.json -> service-prod.json makes the desktop find, probe and
+# reuse this unit. Drop it once upstream fixes the lookup.
+{
+  config,
+  pkgs,
+  ...
+}:
+let
+  opencode = config.home-manager.users.melody.programs.opencode.package;
+
+  # Runs before serve: `opencode service set` writes ~/.local/state/opencode/
+  # service-<channel>.json; serve --service reads it at boot.
+  provision = pkgs.writeShellScript "opencode-service-provision" ''
+    set -eu
+    oc="${opencode}/bin/opencode"
+    $oc service set hostname 0.0.0.0
+    $oc service set port 4096
+    $oc service set password "$(cat "$HOME/.config/opencode/secrets/opencode-server-password")"
+  '';
+in
 {
   home-manager.users.melody.systemd.user.tmpfiles.rules = [
     "L+ %S/opencode/service.json - - - - service-prod.json"
@@ -18,7 +50,8 @@
     Unit.Description = "opencode server";
     Service = {
       WorkingDirectory = "%h";
-      ExecStart = "${config.home-manager.users.melody.programs.opencode.package}/bin/opencode serve --service";
+      ExecStartPre = provision;
+      ExecStart = "${opencode}/bin/opencode serve --service";
       Restart = "on-failure";
       # opencode-local-memory embeds with @huggingface/transformers + onnxruntime-node
       # (CPU-only, never touches llama-swap/VRAM): a prebuilt glibc .so that dlopens

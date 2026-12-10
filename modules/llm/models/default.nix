@@ -107,6 +107,11 @@ let
         reasoningBudget = minOf (s: s.reasoningBudget) specs;
         image = lib.all (s: s.image) specs;
         tools = lib.all (s: s.tools) specs;
+        # a selector can only think if every target can (voice targets are
+        # -rea off, so the `voice` selector reports reasoning unsupported);
+        # llama-swap/helpers.nix metaFor turns this into reasoning.supported
+        # for the selector's /v1/models metadata.
+        thinking = lib.all (s: s.thinking or true) specs;
       };
     };
 
