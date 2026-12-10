@@ -68,12 +68,12 @@ in
     "opencode-tps-meter"
     "opencode-wakatime"
     "@mohak34/opencode-notifier"
-    "@upstash/context7-opencode"
+    #"@upstash/context7-opencode"
     "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
     "@nandoblanco/opencode-local-search"
     "@nandoblanco/opencode-local-memory"
     "@nandoblanco/opencode-local-backup"
-    "opencode-models-discovery@latest" # only the llama-server provider uses it now
+    # "opencode-models-discovery@latest" # only the llama-server provider uses it now
     "@machineonamission/opencode-resume" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
   ]
   # llama-swap model discovery (limits, caps, effort variants) — replaces the
