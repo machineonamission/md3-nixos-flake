@@ -75,24 +75,28 @@ in
     "@nandoblanco/opencode-local-backup"
     # "opencode-models-discovery@latest" # only the llama-server provider uses it now
     "@machineonamission/opencode-resume" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
+    {
+        package = "@machine-squared/llama-claw";
+        options.servers."llama-swap".baseURL = "https://llama-swap.melhome.me/v1";
+    }
   ]
   # llama-swap model discovery (limits, caps, effort variants) — replaces the
   # hand-written llama-swap provider from providers.nix on the desktop.
-  ++ lib.optionals (llamaPlugin != null) [
-    {
-      # toString: a flake input carries sourceInfo metadata; the config schema
-      # wants the plain store-path string.
-      package = toString llamaPlugin;
-      options = import ./llama-plugin.nix {
-        inherit
-          lib
-          catalog
-          flavor
-          secrets
-          ;
-      };
-    }
-  ];
+  # ++ lib.optionals (llamaPlugin != null) [
+  #   {
+  #     # toString: a flake input carries sourceInfo metadata; the config schema
+  #     # wants the plain store-path string.
+  #     package = toString llamaPlugin;
+  #     options = import ./llama-plugin.nix {
+  #       inherit
+  #         lib
+  #         catalog
+  #         flavor
+  #         secrets
+  #         ;
+  #     };
+  #   }
+  # ];
 
   # Extra instruction files, on top of the AGENTS.md files OpenCode finds itself
   # (global one + cwd up to ~, and nearby ones lazily when the read tool opens a file).

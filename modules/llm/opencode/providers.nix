@@ -47,6 +47,10 @@
       };
     };
   };
+  llama-swap = {
+    "package" = "llama-claw";
+    "settings"."baseURL" = "https://llama-swap.melhome.me/v1";
+  }
 }
 # // lib.optionalAttrs (flavor == "desktop") {
 #   # Strata's engine runs on this desktop only, next to llama-swap: localhost,
