@@ -8,6 +8,12 @@
   - `presets.nix`: shared defaults.
 - `llama-swap/`: turns specs into llama-server flags (`helpers.nix`, which also
   builds llama.cpp from the `llama-cpp` input) and pins llama-swap (`package.nix`).
+  - `helpers.nix` `metaFor`: THE single place a spec becomes the `metadata`
+    block llama-swap serves under `meta.llamaswap` (reasoning supported/efforts/
+    default, input/output limits). Discovery clients (llama-claw,
+    opencode-models-discovery) read it; selectors get it from the profile spec
+    (llama-swap renders no capabilities for selectors, so it is their only
+    context-window channel). Never hand-write per-model metadata.
   - `kind = "strata"`: the Strata engine (flake input `strata`, packaged in
     `../strata/`) behind Strata's own Python server — a llama-swap `cmd`
     profile, llama-server-shaped API. Its tokenizer is extracted at
