@@ -63,5 +63,10 @@ in
     # Melody's; the wrapped opencode binary supplies M²'s via GIT_CONFIG_*
     # env — see modules/llm/opencode/default.nix; Claude Code sets its own).
     user.useConfigOnly = true;
+    # git only forwards `path=` to credential helpers when useHttpPath is
+    # true — without it the m2app helper never sees the repo (only
+    # protocol+host reach it) and silently abstains, so every push fell
+    # through to Melody's gh token. Caught 2026-12-10.
+    credential."https://github.com".useHttpPath = true;
   };
 }
