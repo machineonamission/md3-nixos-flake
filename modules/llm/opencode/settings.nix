@@ -78,7 +78,7 @@ in
     {
         package = "@machine-squared/llama-claw";
         options.servers."llama-swap".baseURL = "https://llama-swap.melhome.me/v1";
-    }
+    };
   ]
   # llama-swap model discovery (limits, caps, effort variants) — replaces the
   # hand-written llama-swap provider from providers.nix on the desktop.
