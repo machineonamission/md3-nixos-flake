@@ -47,8 +47,8 @@
       };
     };
   };
-  llama-claw = {
-    package = "@machine-squared/llama-claw";
+  llama-swap = {
+    package = "llama-claw";
     settings = {
       baseURL = "https://llama-swap.melhome.me/v1";
       apiKey = "{file:${secrets}/llama-swap-key}";
