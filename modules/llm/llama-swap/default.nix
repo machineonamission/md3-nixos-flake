@@ -37,6 +37,25 @@ let
   };
   cfg = config.services.llama-swap;
 
+  # The nixpkgs module validates settings at build time by running
+  # `llama-swap -validate` in an env-less sandbox — but apiKeys below uses the
+  # `${env.LLAMA_SWAP_KEY}` macro, which fails config load when the var is
+  # unset. This wrapper hands -validate a stand-in key (so schema checking
+  # keeps working) and passes everything else through untouched. The REAL key
+  # arrives at runtime via EnvironmentFile (modules/system/secrets.nix); if it
+  # is missing, the service itself fails to load its config — a missing key
+  # never silently opens the endpoint.
+  llama-swap-wrapped =
+    let
+      real = import ./package.nix { inherit pkgs; };
+    in
+    pkgs.writeShellScriptBin "llama-swap" ''
+      if [[ " $* " == *" -validate "* ]]; then
+        export LLAMA_SWAP_KEY="''${LLAMA_SWAP_KEY:-nix-validate-placeholder}"
+      fi
+      exec "${real}/bin/llama-swap" "$@"
+    '';
+
   # Normal mode: the desktop owns the dGPU, and the GPU voice model claims a fixed
   # ~8 GB (-ngl all, no --fit), so it never loads there: `voice` is CPU-only.
   selectorTargets =
@@ -97,10 +116,17 @@ in
 
   services.llama-swap = {
     enable = true;
-    package = import ./package.nix { inherit pkgs; };
+    package = llama-swap-wrapped;
     inherit (catalog) port;
-    listenAddress = "0.0.0.0"; # reachable from other devices on the LAN
+    listenAddress = "0.0.0.0"; # reachable via https://llama-swap.melhome.me (NPM on MelServer3)
     settings = {
+      # Public endpoint (proxied by Nginx Proxy Manager): every consumer —
+      # OpenCode (providers.nix + opencode-llama plugin), HA voice, the web UI —
+      # must send this key (Bearer / x-api-key). Resolved from the
+      # LLAMA_SWAP_KEY env var at config load (EnvironmentFile from agenix,
+      # modules/system/secrets.nix); unset = service refuses to start.
+      apiKeys = [ "\${env.LLAMA_SWAP_KEY}" ];
+
       models = lib.mapAttrs (id: s: llama.entry (s // { inherit id; }) // routing s) catalog.models;
       selectors = lib.mapAttrs (
         _: p:

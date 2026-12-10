@@ -13,6 +13,7 @@
 
     # core OS
     ./system/nix.nix # nix daemon, substituters, nixpkgs.config
+    ./system/secrets.nix # agenix (system side; user side: ./system/hm-secrets.nix via HM)
     ./system/boot.nix # systemd-boot, kernel, sensor modules
     ./system/memory.nix # zram swap, reclaim sysctls, desktop memory protection
     ./system/users.nix
