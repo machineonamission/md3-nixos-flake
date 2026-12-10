@@ -40,6 +40,14 @@
     # openssl-sys's vendored fallback (and other *-sys crates) shell out to
     # make. Cheap insurance.
     gnumake
+
+    # Nix language server + formatter. VS Code runs on Windows but its Nix IDE
+    # extension's server spawns inside this WSL distro (remote extension host),
+    # so nixd must be on the NixOS PATH here — "spawn nixd ENOENT" is the
+    # symptom of it missing. nixfmt-tree also covers the extension's formatter
+    # (set "nix.formatting.command": ["nixfmt-tree" "-q"] once in VS Code).
+    nixd
+    nixfmt-tree
   ];
 
   # pkg-config on NixOS does NOT search the profiles' merged lib/pkgconfig
