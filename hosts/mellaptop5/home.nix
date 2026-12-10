@@ -72,10 +72,10 @@
   # Nix-built binary there as a symlink: the store path is world-executable, the
   # -x test follows the link, and `--version` answers. (The connector also
   # compares the version against its own bundled CLI; if it ever refuses, bump
-  # wsl/flake.nix's opencode tag to match the desktop app.)
+  # the root flake's opencode tag to match the desktop app.)
   home.file.".opencode/bin/opencode" = {
     source = "${config.programs.opencode.package}/bin/opencode";
-    force=true;
+    force = true;
   };
 
   # Same SSH behaviour as the desktop (home/melody.nix)
