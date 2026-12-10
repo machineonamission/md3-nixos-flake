@@ -1,9 +1,9 @@
 # package.nix — the opencode CLI (and desktop app) built from upstream's own
 # flake (flake input `opencode`; nixpkgs lags several releases). Plain function,
 # not a module: the desktop calls it from ./default.nix (which adds serve.nix
-# and the system wiring) and the WSL laptop host (../../wsl/) takes just the
-# `opencode` attr — the desktop app is defined there too but never built,
-# because nothing forces it.
+# and the system wiring) and the WSL laptop host (../../hosts/mellaptop5/)
+# takes just the `opencode` attr — the desktop app is defined there too but
+# never built, because nothing forces it.
 #
 # Both machines get the same version and the same M2 git-identity wrapper, so
 # agent shells commit as M² and git-credential-m2app answers (M2_AGENT=1) on
@@ -12,21 +12,30 @@
 # Don't keep an opencode.jsonc next to the generated config: OpenCode prefers
 # it over opencode.json, and the generated file would silently lose.
 #
-# Secrets are NOT part of the package: they live in ~/.config/opencode/secrets
-# (outside git, chmod 600), one value per file with no trailing newline,
-# referenced as {file:...} by ./settings.nix.
-#
 # Check what OpenCode actually loaded (the background service caches config,
 # so use a private server):  opencode debug config --standalone
-{ opencodePkgs }:
+{
+  opencodePkgs,
+  system,
+}:
 let
-  # Workaround 1: upstream's node_modules FOD hash (nix/hashes.json) is wrong for
-  # what Bun actually fetches (anomalyco/opencode#59882), so pin the real one.
-  # On a tag bump the build fails with "hash mismatch ... got: sha256-..." —
-  # paste that here (or set it back to upstream's if they fixed it).
-  node_modules = opencodePkgs.opencode.node_modules.override {
-    hash = "sha256-a/ywqCM2zDe9l/otOtD+sap5uxYa3DjOotpPiZeEXp4=";
-  };
+  # Workaround 1: upstream's node_modules FOD hash (nix/hashes.json) is wrong
+  # for what Bun actually fetches (anomalyco/opencode#59882, still broken at
+  # v2.5.1), so we pin the real one per version+system in ./hashes.json.
+  # NEVER hand-edit that file: scripts/update-opencode.sh <tag> bumps the tag,
+  # builds, and captures the "got: sha256-…" from the hash mismatch itself.
+  # If upstream ever fixes hashes.json, delete the pin for that version and the
+  # override below and let the build use upstream's.
+  # Pin key: upstream version is "<tag>+<shortrev>" (e.g. 2.5.1+d98c6c1); the
+  # node_modules content only tracks the tag, so key on the part before "+".
+  version = builtins.head (builtins.match "([^+]*)[+]?.*" opencodePkgs.opencode.version);
+  pins = builtins.fromJSON (builtins.readFile ./hashes.json);
+  # Fallback = a syntactically-valid dummy: the build then fails *inside* the
+  # node_modules FOD with "hash mismatch ... got: sha256-...", which is exactly
+  # what scripts/update-opencode.sh parses to write the real pin. (A `throw`
+  # here would fail before the FOD runs, so there'd be no `got:` to capture.)
+  hash = pins.${system}.${version} or "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+  node_modules = opencodePkgs.opencode.node_modules.override { inherit hash; };
 
   # Workaround 2: upstream doesn't ship the config JSON schema, which
   # home-manager's programs.opencode.validateFiles.config needs as

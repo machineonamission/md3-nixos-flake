@@ -3,13 +3,13 @@
 #   * desktop (MelDesktop3, NixOS): imported via home-manager.users.melody.imports
 #     from ./default.nix (flavor `desktop`, the default -> output byte-identical
 #     to what the old inline block generated).
-#   * tablet (Arch, standalone home-manager): the tablet flake takes this repo
-#     as an input and imports this file. Flavor `tablet` drops the references
-#     and plugins that only exist on the desktop.
-#   * wsl (NixOS on the Windows laptop, ../../wsl/): built by the nested
-#     `wsl/` flake. Flavor `wsl`, and like the tablet it leaves llamaPlugin
-#     null — the llama-swap provider stays hand-written in providers.nix,
-#     pointed at the desktop on the LAN, which is exactly what the laptop wants.
+#   * tablet (Arch, standalone home-manager): the tablet flake imports this
+#     repo's `homeManagerModules.opencode` flake output. Flavor `tablet`.
+#   * wsl (NixOS on the Windows laptop, ../../hosts/mellaptop5/): flavor `wsl`.
+#
+# All three set m2.opencode.llamaPlugin (github:Machine-Squared/opencode-llama):
+# the plugin registers the llama-swap provider with LIVE discovery, so no model
+# list is baked into opencode.json anywhere (providers.nix keeps llama-swap out).
 #
 # Everything in ~/.config/opencode that matters is generated here:
 #   opencode.json  — programs.opencode.settings, schema-validated at build time
@@ -135,8 +135,8 @@ in
 
         Everything that configures OpenCode here is a read-only symlink into the
         Nix store, built by the shared home-manager module in
-        machineonamission/nixos-v4 (~/Projects/NIXOS on the desktop):
-        modules/llm/opencode/hm-module.nix.
+        machineonamission/md3-nixos-flake (~/Projects/NIXOS on the desktop;
+        flake input `m2` on the tablet): modules/llm/opencode/hm-module.nix.
 
         - opencode.json  <- modules/llm/opencode/settings.nix (+ providers, permissions)
         - dcp.jsonc      <- modules/llm/opencode/dcp.nix
@@ -145,7 +145,7 @@ in
         - this README    <- hm-module.nix
 
         To change any of them: edit the Nix source, then `nixos-rebuild` (desktop)
-        or `home-manager switch` (tablet, after `nix flake update nixos-v4`).
+        or `home-manager switch` (tablet, after `nix flake update m2`).
         Never create opencode.jsonc here: it loads on top of opencode.json and wins.
 
         NOT generated (local state, never in git): secrets/ (tokens, referenced

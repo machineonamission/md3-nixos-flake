@@ -84,7 +84,7 @@ the gated step.
   treat it as burned: revoke/rotate first, then scrub history.
 - `*.pem` is in this repo's `.gitignore`.
 
-## Plumbing (all in nixos-v4, applied by rebuild)
+## Plumbing (all in the md3-nixos-flake repo / ~/Projects/NIXOS, applied by rebuild)
 
 - `home/m2-git-app.nix` + `home/m2-git-app/`: the credential helper, `m2gh`,
   and the `credential."https://github.com".helper` chain

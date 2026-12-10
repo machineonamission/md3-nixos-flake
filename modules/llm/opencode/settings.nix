@@ -2,8 +2,10 @@
 #
 # Secrets are NOT in here: this repo is public and the generated file lands in
 # the world-readable /nix/store. OpenCode substitutes `{file:<path>}` (and
-# `{env:VAR}`) in any string when it loads the config, so the values are read
-# from `secrets` (outside git, see hm-module.nix) at runtime.
+# `{env:VAR}`) in any string when it loads the config (packages/core/src/config/
+# variable.ts — covers provider settings AND plugin options), so values are read
+# from `secrets` at runtime. Those files are agenix-managed
+# (modules/system/hm-secrets.nix) — never hand-written.
 #
 # `flavor`: "desktop" | "tablet" | "wsl" (set by hm-module.nix from m2.opencode.host).
 # Everything is shared byte-for-byte between machines EXCEPT the references
@@ -54,8 +56,11 @@ in
   };
 
   providers = import ./providers.nix {
-    inherit lib catalog;
-    viaPlugin = llamaPlugin != null;
+    inherit
+      lib
+      secrets
+      flavor
+      ;
   };
 
   plugins = [
@@ -78,7 +83,14 @@ in
       # toString: a flake input carries sourceInfo metadata; the config schema
       # wants the plain store-path string.
       package = toString llamaPlugin;
-      options = import ./llama-plugin.nix { inherit lib catalog; };
+      options = import ./llama-plugin.nix {
+        inherit
+          lib
+          catalog
+          flavor
+          secrets
+          ;
+      };
     }
   ];
 

@@ -1,16 +1,17 @@
 # opencode — packages + the generated ~/.config/opencode/opencode.json.
 #
 # The whole generated config lives in ./hm-module.nix, shared verbatim with
-# the tablet (Arch, standalone home-manager) and the WSL laptop (../../wsl/)
-# — see that file's header. This file is only the desktop's NixOS side: the
-# packages (./package.nix, built from upstream's flake) + the `opencode serve`
-# user service.
+# the tablet (Arch, standalone home-manager) and the WSL laptop host
+# (hosts/mellaptop5/) — see that file's header. This file is only the
+# desktop's NixOS side: the packages (./package.nix, built from upstream's
+# flake) + the `opencode serve` user service.
 #
 #   settings.nix    — the config as a Nix value (agents, plugins, mcp, ...)
-#   providers.nix   — providers; llama-swap models generated from modules/llm/models
+#   providers.nix   — providers except llama-swap (that's the opencode-llama
+#                     plugin's job at runtime); strata + llama-server discovery
 #   permissions.nix — global rules + the M2 agents
 #   dcp.nix         — the generated ~/.config/opencode/dcp.jsonc (DCP plugin)
-#   package.nix     — the CLI/desktop-app builds (shared with ../../wsl/)
+#   package.nix     — the CLI/desktop-app builds (shared with hosts/mellaptop5/)
 #
 # Same idea as services.llama-swap.settings: home-manager's programs.opencode
 # serializes `settings` to opencode.json (a read-only symlink into the store)
@@ -38,7 +39,14 @@ let
   # Upstream's flake (flake.nix input `opencode`), not nixpkgs, which lags
   # several releases. Bump: change the tag in flake.nix, `nix flake update opencode`.
   opencodePkgs = inputs.opencode.packages.${pkgs.stdenv.hostPlatform.system};
-  inherit (import ./package.nix { inherit opencodePkgs; }) opencode opencode-desktop;
+  inherit
+    (import ./package.nix {
+      inherit opencodePkgs;
+      system = pkgs.stdenv.hostPlatform.system;
+    })
+    opencode
+    opencode-desktop
+    ;
 in
 {
   imports = [ ./serve.nix ]; # `opencode serve` as a user service

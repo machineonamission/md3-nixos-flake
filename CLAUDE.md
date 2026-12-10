@@ -347,7 +347,12 @@ per project, every agent); a DENY is final. Tool preference (native tools / Code
 
 Remote access: opencode.melhome.me (-> 192.168.0.3:4096) and llama-swap.melhome.me
 (-> :9930) are Nginx Proxy Manager hosts on the server (quadlet/net/nginx-reverse-proxy,
-config in /srv/volumes/net/nginx/data, logs proxy-host-25/28_*.log; times UTC). 502s are
+config in /srv/volumes/net/nginx/data, logs proxy-host-25/28_*.log; times UTC). llama-swap
+requires auth: `apiKeys: ["${env.LLAMA_SWAP_KEY}"]` in its Nix settings; key = agenix secret
+`llama-swap-key` (clients: Authorization: Bearer). Enabling auth broke the HA `local_openai`
+entry — it must point at https://llama-swap.melhome.me/v1 + the key (scripts/ha-llama-swap-auth.sh).
+No LAN IPs (192.168.*) belong in generated configs; off-network they're dead (see AGENTS.md).
+502s are
 the upstream restarting (every deploy restarts the opencode user unit). 504s come from
 NPM's global proxy_read_timeout 90s: OpenCode's long-polled `experimental.browser/attach`
 RPC and llama-swap's /logs/stream + /api/events SSE (no heartbeat) and any request whose
