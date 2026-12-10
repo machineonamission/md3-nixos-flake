@@ -78,16 +78,16 @@
       "locked": {
         "lastModified": 1796806866,
         "narHash": "sha256-X4rX5kQTG+fRmwGWDzhBTJXp1M/lXnU5eEiEBMjKW58=",
-        "ref": "main",
+        "owner": "ruriww",
+        "repo": "llama.cpp",
         "rev": "50bf7eaf5a337816c11f4e66686e1030bdae6d51",
-        "revCount": 13061,
-        "type": "git",
-        "url": "file:///home/melody/Projects/ruby-llamacppfork"
+        "type": "github"
       },
       "original": {
+        "owner": "ruriww",
         "ref": "main",
-        "type": "git",
-        "url": "file:///home/melody/Projects/ruby-llamacppfork"
+        "repo": "llama.cpp",
+        "type": "github"
       }
     },
     "nixos-flatpak": {

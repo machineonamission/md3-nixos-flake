@@ -21,8 +21,11 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 HOST=$(hostname)
-AGE_RUN="nix run nixpkgs#age --"
-AGEKEYGEN="nix run nixpkgs#age --command age-keygen"
+# resolve age binaries once (nix run has no --command; nix shell --command is
+# version-fussy — a store path works on every nix)
+AGE_BIN=$(nix build --no-link --print-out-paths nixpkgs#age)/bin
+AGE="$AGE_BIN/age"
+AGEKEYGEN="$AGE_BIN/age-keygen"
 AGENIX="nix run nixpkgs#agenix"
 TMPD=$(mktemp -d); trap 'rm -rf "$TMPD"' EXIT
 
@@ -48,7 +51,7 @@ fi
 # ---- helpers -----------------------------------------------------------------
 is_placeholder() {
   echo "  checking $1..." >&2
-  ! $AGE_RUN --decrypt -i ~/.config/age/keys.txt "secrets/$1.age" 2>/dev/null | grep -q PLACEHOLDER
+  ! $AGE --decrypt -i ~/.config/age/keys.txt "secrets/$1.age" 2>/dev/null | grep -qi placeholder
 }
 recipients_for() { # name -> recipient list (one per line)
   nix eval --impure --raw --expr "
@@ -58,7 +61,7 @@ recipients_for() { # name -> recipient list (one per line)
 }
 encrypt_from() { # name plaintext-file
   recipients_for "$1" > "$TMPD/recips"
-  $AGE_RUN --encrypt --armor -R "$TMPD/recips" -o "secrets/$1.age" "$2"
+  $AGE --encrypt --armor -R "$TMPD/recips" -o "secrets/$1.age" "$2"
   echo "  re-encrypted secrets/$1.age"
 }
 bak() { # move a hand-copied source aside (backup)

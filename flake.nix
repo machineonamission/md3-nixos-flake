@@ -54,12 +54,8 @@
     # CLASSIC PAT with `repo` scope in ~/.netrc (and /root/.netrc for rebuilds).
     # Fine-grained PATs do NOT work here: they cannot reach repos owned by
     # someone else, only repos of the token's resource owner. See README.md.
-    # TEMP (2026-12-09): back to the local checkout until the netrc PAT exists
-    # on this machine — same source tree, zero build churn. Switch by replacing
-    # the url with: "github:ruriww/llama.cpp?ref=main", then `nix flake update
-    # llama-cpp-ruby`.
     llama-cpp-ruby = {
-      url = "git+file:///home/melody/Projects/ruby-llamacppfork?ref=main";
+      url = "github:ruriww/llama.cpp?ref=main";
       flake = false;
     };
     # OpenCode plugin for live llama-swap model discovery (limits, caps,
