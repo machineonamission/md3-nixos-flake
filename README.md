@@ -38,7 +38,9 @@ One-time per machine: create a **classic** PAT with `repo` scope
 owned by someone else), then:
 
 ```
-# melody (for `nix flake update`, `home-manager switch`)
+# melody — the setting nix actually uses (verified): access-tokens
+echo 'access-tokens = github.com=<github_pat_classic>' >> ~/.config/nix/nix.conf
+# + netrc too (harmless belt-and-braces for curl-ish tooling)
 cat >> ~/.netrc <<EOF
 machine github.com
 login <github-username>
@@ -46,6 +48,7 @@ password <github_pat_classic>
 EOF
 chmod 600 ~/.netrc
 # root (for `nixos-rebuild switch` fetching flake inputs)
+sudo sh -c 'mkdir -p /root/.config/nix && echo "access-tokens = github.com=<github_pat_classic>" >> /root/.config/nix/nix.conf'
 sudo tee /root/.netrc >/dev/null <<EOF
 machine github.com
 login <github-username>
