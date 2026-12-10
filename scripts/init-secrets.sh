@@ -20,6 +20,16 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# MUST run as the normal user: the script needs ~/.config/age/keys.txt (yours,
+# already in secrets.nix) and the ~/.config/opencode/secrets sources. Under
+# sudo, ~ is /root and the script would happily generate a junk keypair. The
+# only privileged step (installing /etc/age/<Host>.key) is done via run0.
+if [ "$(id -u)" = 0 ]; then
+  echo "don't run this with sudo — run it as your normal user;" >&2
+  echo "it prompts for root itself (run0) only where needed." >&2
+  exit 1
+fi
+
 HOST=$(hostname)
 # resolve age binaries once (nix run has no --command; nix shell --command is
 # version-fussy — a store path works on every nix)
