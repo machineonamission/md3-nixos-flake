@@ -59,9 +59,13 @@ if [ ! -f "/etc/age/$HOST.key" ]; then
 fi
 
 # ---- helpers -----------------------------------------------------------------
-is_placeholder() {
+is_placeholder() { # exit 0 = still a placeholder, 1 = real value, 2 = cannot decrypt
   echo "  checking $1..." >&2
-  ! $AGE --decrypt -i ~/.config/age/keys.txt "secrets/$1.age" 2>/dev/null | grep -qi placeholder
+  local out
+  if ! out=$($AGE --decrypt -i ~/.config/age/keys.txt "secrets/$1.age" 2>/dev/null); then
+    return 2
+  fi
+  grep -qi placeholder <<<"$out"
 }
 recipients_for() { # name -> recipient list (one per line)
   nix eval --impure --raw --expr "
@@ -79,23 +83,44 @@ bak() { # move a hand-copied source aside (backup)
   [ -e "$1" ] || return 0
   mkdir -p "$d"; mv "$1" "$d/"; echo "  backed up $(basename "$1") -> $d/"
 }
+gen_token() { # file — 40 [A-Za-z0-9] chars, no openssl, no SIGPIPE vs pipefail
+  local t=""
+  while [ ${#t} -lt 40 ]; do
+    t="$t$(head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
+  done
+  printf "%s" "${t:0:40}" > "$1"
+}
 
 # ---- 3. real values (sources present = the desktop, for now) -----------------
 SRC=~/.config/opencode/secrets
 changed=0
 
 for n in home-assistant-token ha-mcp-url; do
-  if ! is_placeholder "$n" && [ -f "$SRC/$n" ]; then
-    encrypt_from "$n" "$SRC/$n"; bak "$SRC/$n"; changed=1
+  if is_placeholder "$n"; then
+    if [ -f "$SRC/$n" ]; then
+      encrypt_from "$n" "$SRC/$n"; bak "$SRC/$n"; changed=1
+    else
+      echo "  $n: still a placeholder and no source at $SRC/$n —"
+      echo "    copy the value there or run: nix run nixpkgs#agenix -- -e $n"
+    fi
+  else
+    echo "  $n: already a real secret (decrypts without the placeholder marker) — leaving it"
   fi
 done
-if ! is_placeholder m2-git-identity && [ -f ~/.config/m2-git/identity.pem ]; then
-  encrypt_from m2-git-identity ~/.config/m2-git/identity.pem; changed=1
+if is_placeholder m2-git-identity; then
+  if [ -f ~/.config/m2-git/identity.pem ]; then
+    encrypt_from m2-git-identity ~/.config/m2-git/identity.pem; changed=1
+  else
+    echo "  m2-git-identity: still a placeholder and no ~/.config/m2-git/identity.pem"
+    echo "    (copy the app .pem there, or run: nix run nixpkgs#agenix -- -e m2-git-identity)"
+  fi
+else
+  echo "  m2-git-identity: already a real secret — leaving it"
 fi
 
 # llama-swap: key + systemd env-file twin (same token)
-if ! is_placeholder llama-swap-key; then
-  head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 40 || true > "$TMPD/lsk"
+if is_placeholder llama-swap-key; then
+  gen_token "$TMPD/lsk"
   encrypt_from llama-swap-key "$TMPD/lsk"
   printf "LLAMA_SWAP_KEY=%s" "$(cat "$TMPD/lsk")" > "$TMPD/lse"
   encrypt_from llama-swap-service-env "$TMPD/lse"
@@ -105,13 +130,13 @@ if ! is_placeholder llama-swap-key; then
 fi
 
 # opencode server password: keep the live one (NPM/desktop clients stay working), else new
-if ! is_placeholder opencode-server-password; then
+if is_placeholder opencode-server-password; then
   PW=$(sed -n 's/.*"password":"\([^"]*\)".*/\1/p' ~/.local/state/opencode/service-prod.json || true)
   if [ -n "$PW" ]; then
     printf "%s" "$PW" > "$TMPD/opw"
     echo "  using the existing live opencode service password"
   else
-    head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 40 || true > "$TMPD/opw"
+    gen_token "$TMPD/opw"
     echo "  generated a new opencode server password (clients must re-pair)"
   fi
   encrypt_from opencode-server-password "$TMPD/opw"
