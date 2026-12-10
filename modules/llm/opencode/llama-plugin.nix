@@ -39,9 +39,9 @@
 }:
 let
   url =
-    if flavor == "desktop" then
-      "http://127.0.0.1:${toString catalog.port}/v1" # this machine runs llama-swap
-    else
+    # if flavor == "desktop" then
+    #   "http://127.0.0.1:${toString catalog.port}/v1" # this machine runs llama-swap
+    # else
       "https://llama-swap.melhome.me/v1"; # via MelServer3's NPM, reachable anywhere
 
   specs = catalog.models // lib.mapAttrs (_: p: p.spec) catalog.profiles;
