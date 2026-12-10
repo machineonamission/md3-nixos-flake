@@ -36,6 +36,7 @@
     models.llama-server = {
       name = "llama-server";
       limit.context = 262144;
+      limit.output = 262144;
       capabilities = {
         tools = true;
         input = [
