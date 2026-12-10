@@ -87,7 +87,7 @@ in
             };
         };
     }
-  ];
+  ]
   # llama-swap model discovery (limits, caps, effort variants) — replaces the
   # hand-written llama-swap provider from providers.nix on the desktop.
   ++ lib.optionals (llamaPlugin != null) [
