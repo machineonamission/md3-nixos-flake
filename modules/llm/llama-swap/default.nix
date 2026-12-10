@@ -125,7 +125,9 @@ in
       # must send this key (Bearer / x-api-key). Resolved from the
       # LLAMA_SWAP_KEY env var at config load (EnvironmentFile from agenix,
       # modules/system/secrets.nix); unset = service refuses to start.
-      apiKeys = [ "\${env.LLAMA_SWAP_KEY}" ];
+      
+      # temp till llama swap plugins are normal
+      # apiKeys = [ "\${env.LLAMA_SWAP_KEY}" ];
 
       models = lib.mapAttrs (id: s: llama.entry (s // { inherit id; }) // routing s) catalog.models;
       selectors = lib.mapAttrs (
