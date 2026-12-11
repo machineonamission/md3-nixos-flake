@@ -59,18 +59,18 @@ in
   };
 
   plugins = [
-    "@plannotator/opencode"
-    "opencode-tps-meter"
-    "opencode-wakatime"
+    "@plannotator/opencode@latest"
+    "opencode-tps-meter@latest"
+    "opencode-wakatime@latest"
     "@mohak34/opencode-notifier"
     #"@upstash/context7-opencode"
     "@tarquinen/opencode-dcp@latest" # config: generated ~/.config/opencode/dcp.jsonc (dcp.nix)
-    "@nandoblanco/opencode-local-search"
-    "@nandoblanco/opencode-local-memory"
-    "@nandoblanco/opencode-local-backup"
+    "@nandoblanco/opencode-local-search@latest"
+    "@nandoblanco/opencode-local-memory@latest"
+    "@nandoblanco/opencode-local-backup@latest"
     # "opencode-models-discovery@latest" # only the llama-server provider uses it now
-    "@machineonamission/opencode-resume" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
-
+    "@machineonamission/opencode-resume@latest" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
+    "opencode-todolist@latest"
   ]
   # llama-swap/live discovery, provider registration and catalog metadata all
   # come from the published npm package now: it auto-creates the provider from
@@ -80,7 +80,7 @@ in
   # Replaces the retired opencode-llama (v1) plugin + its llama-plugin.nix.
   ++ [
     {
-      package = "@machine-squared/llama-claw";
+      package = "@machine-squared/llama-claw@latest";
       # opencode's process has no ffmpeg on PATH under NixOS; the read-audio
       # hook needs an absolute store path (llama-claw src/read-audio.ts).
       options = {
