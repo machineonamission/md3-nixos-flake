@@ -295,7 +295,8 @@ let
       # MOE_RM_PIECES that once cost ~3% decode on Flash-Next. Per-model env
       # overrides this.
       env = {
-        MOE_DYN_VK = "3";
+        MOE_DYN_VK = 3;
+        MOE_POOL_PIN_MB = 8192*2;
       }
       // env;
     };
