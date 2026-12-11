@@ -64,6 +64,19 @@ let
   # audio modality (audioInput default true) from the server's live catalog.
   opencode = (opencodePkgs.opencode.override { inherit node_modules; }).overrideAttrs (
     finalAttrs: old: {
+      # Workaround 6: upstream's flake bakes version "<tag>+<rev>" (node_modules.nix
+      # appends self.rev) into OPENCODE_VERSION, and the Windows desktop's WSL plugin
+      # gates a server on EXACT string equality with its own version
+      # (packages/gui-plugins/src/wsl/servers.ts: matchesDesktop = version ===
+      # expectedVersion). "2.5.1+d98c6c1" != "2.5.1" → the stock app labels the WSL
+      # server incompatible and shows "Update OpenCode" instead of using it.
+      # Report the clean tag version; overrideAttrs' fixed point propagates this
+      # into env.OPENCODE_VERSION (opencode.nix) and the desktop's bundled-CLI
+      # manifest too, so --version, /api/info and the app's checks all agree.
+      # (Attrsets are not recursive, so `version` here is the clean let-bound
+      # one, not this attribute itself.)
+      inherit version;
+      __intentionallyOverridingVersion = true;
       postPatch = (old.postPatch or "");
       postBuild = (old.postBuild or "") + ''
         bun --bun ../schema/script/config-schema.ts config.json
