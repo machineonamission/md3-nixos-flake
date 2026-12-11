@@ -23,6 +23,7 @@
     ./system/audio.nix # pipewire
     ./system/hass-agent.nix # go-hass-agent: hwmon/GPU temps + power -> Home Assistant
     ./system/vm.nix # podman/docker/any other virtual stuff ig i couldnt find a place to put this
+    ./system/nh.nix # nixos cli helper
 
     # hardware + peripherals
     ./hardware/nvidia.nix # dGPU driver, container toolkit
