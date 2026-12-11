@@ -95,7 +95,15 @@ in
 
   config = {
     specialisation = lib.genAttrs [ "saver" "igpu" "headless" ] (m: {
-      configuration.meldesktop.mode = m;
+      configuration = {
+        meldesktop.mode = m;
+        # nh reads /etc/specialisation to detect the running boot mode and
+        # activates the same specialisation of the new generation (the
+        # documented nh mechanism; NixOS does not write this file itself).
+        # Only specialisations write it, so "normal" (the base config) keeps
+        # /etc/specialisation absent — activation of the base removes it.
+        environment.etc."specialisation".text = m;
+      };
     });
 
     # Per-mode --fit headroom and llama-swap globalTTL (idle seconds since the
