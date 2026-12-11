@@ -58,15 +58,11 @@
       url = "github:ruriww/llama.cpp?ref=main";
       flake = false;
     };
-    # OpenCode plugin for live llama-swap model discovery (limits, caps,
-    # effort variants, audio listen MCP) -> modules/llm/opencode/llama-plugin.nix.
-    # PUBLIC repo; every machine (desktop/laptop/tablet) runs it, so the model
-    # list is discovered from llama-swap, never hardcoded in opencode.json.
-    # Bump: `nix flake update opencode-llama`.
-    opencode-llama = {
-      url = "github:Machine-Squared/opencode-llama?ref=main";
-      flake = false;
-    };
+    # depreecated by llama-claw which is served from npm
+    # opencode-llama = {
+    #   url = "github:Machine-Squared/opencode-llama?ref=main";
+    #   flake = false;
+    # };
     # Strata (https://github.com/Niko1221/Strata): RAM/SSD-tiered runtime for
     # Qwen3.8-Flash-Next. Only its source tree is used: the engine is built by
     # modules/llm/llama-swap/helpers.nix (its own CUDA 13.0 recipe, so not the
@@ -145,7 +141,7 @@
       # standalone home-manager flake (~/Projects/tablet-home). It builds the
       # same generated ~/.config/opencode by importing this module:
       #   programs/imports = [ inputs.m2.homeManagerModules.opencode ]
-      #   m2.opencode.host = "tablet"; (+ llamaPlugin + package from its own inputs)
+      #   m2.opencode.host = "tablet"; (+ package from its own inputs)
       # Same for any future host that isn't NixOS.
       homeManagerModules.opencode = ./modules/llm/opencode/hm-module.nix;
       homeManagerModules.default = self.homeManagerModules.opencode;

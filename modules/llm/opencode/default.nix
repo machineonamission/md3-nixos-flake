@@ -7,7 +7,7 @@
 # flake) + the `opencode serve` user service.
 #
 #   settings.nix    — the config as a Nix value (agents, plugins, mcp, ...)
-#   providers.nix   — providers except llama-swap (that's the opencode-llama
+#   providers.nix   — providers except llama-swap (that's the npm llama-claw
 #                     plugin's job at runtime); strata + llama-server discovery
 #   permissions.nix — global rules + the M2 agents
 #   dcp.nix         — the generated ~/.config/opencode/dcp.jsonc (DCP plugin)
@@ -58,9 +58,7 @@ in
   home-manager.users.melody = {
     imports = [ ./hm-module.nix ];
     m2.opencode.package = opencode;
-    # opencode-llama: live llama-swap provider (replaces the hand-written
-    # llama-swap block in providers.nix on the desktop; tablet skips it by
-    # leaving the option null). See modules/llm/opencode/llama-plugin.nix.
-    m2.opencode.llamaPlugin = inputs.opencode-llama;
+    # deprecaterd by llama-claw
+    # m2.opencode.llamaPlugin = inputs.opencode-llama;
   };
 }

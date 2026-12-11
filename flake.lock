@@ -178,23 +178,6 @@
         "type": "github"
       }
     },
-    "opencode-llama": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796182994,
-        "narHash": "sha256-o30cXguto9BDSXxOFAK1GM+gKuVHkrUlFZoOZ9LEPxE=",
-        "owner": "Machine-Squared",
-        "repo": "opencode-llama",
-        "rev": "719d38cf11b7d6699568b357bb100a0e04c8366f",
-        "type": "github"
-      },
-      "original": {
-        "owner": "Machine-Squared",
-        "ref": "main",
-        "repo": "opencode-llama",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "agenix": "agenix",
@@ -208,7 +191,6 @@
         ],
         "nixpkgs-unstable": "nixpkgs-unstable",
         "opencode": "opencode",
-        "opencode-llama": "opencode-llama",
         "strata": "strata"
       }
     },
