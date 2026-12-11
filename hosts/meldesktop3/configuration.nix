@@ -18,9 +18,8 @@
     ];
     users.melody.imports = [
       ../../home/melody.nix
-      ../../home/m2-git-app.nix
       ../../home/spotify.nix
-      ../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/* + m2-git identity.pem
+      ../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
     ];
   };
 

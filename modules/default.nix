@@ -45,7 +45,8 @@
 
     # software
     ./programs/cli-tools.nix
-    ./programs/git.nix # system git identity
+    ./programs/git/git.nix # system git identity + gh-as-credential-helper
+    ./programs/gh.nix # systemwide gh (no HM programs.gh: ~/.config/gh must stay writable)
     ./programs/apps.nix # firefox, steam, kdeconnect, onedrive
     ./programs/claude-desktop # (desktop) official Claude Desktop .deb, repackaged
     ./programs/penguin-burner # (desktop) NVIDIA undervolt GUI + root daemon unit (package.nix)

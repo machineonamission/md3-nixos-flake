@@ -16,7 +16,8 @@
 {
   imports = [
     # shared with the desktop host, unchanged
-    ../../modules/programs/git.nix # /etc/gitconfig (Melody) + git-m2.conf (M²)
+    ../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
+    ../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
     ../../modules/system/locale.nix # timezone + locale
     ../../modules/programs/rustup
     # the desktop's `opencode serve --service` user unit, so 127.0.0.1:4096 is
@@ -102,10 +103,7 @@
       # makes the llama-swap provider live-discovered, nothing
       # model-list-shaped in opencode.json)
       ../../modules/llm/opencode/hm-module.nix
-      # m2gh + git-credential-m2app (M2 GitHub App push auth, M2_AGENT-gated;
-      # the wrapped opencode package below is what sets M2_AGENT=1)
-      ../../home/m2-git-app.nix
-      ../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/* + m2-git identity.pem
+      ../../modules/system/hm-secrets.nix # agenix: ~/.config/opencode/secrets/*
     ];
   };
 

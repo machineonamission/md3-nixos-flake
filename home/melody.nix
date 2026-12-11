@@ -176,6 +176,15 @@
 
   programs.home-manager.enable = true;
   programs.direnv.enable = true;
+  programs.bash = {
+    enable = true;
+    historySize = 100000000;
+  };
+  # git/gh deliberately NOT managed here (no programs.git, no programs.gh):
+  # identity + credential helper live in /etc/gitconfig
+  # (modules/programs/git/git.nix) and gh is systemwide
+  # (modules/programs/gh.nix). A Nix-managed ~/.gitconfig or ~/.config/gh
+  # is a read-only store symlink and breaks `gh auth login/refresh`.
 
   # SSH config (raw file — avoids conflict with NixOS programs.ssh module)
   home.file.".ssh/config".text = ''

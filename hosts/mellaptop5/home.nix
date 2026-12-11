@@ -58,17 +58,11 @@
   home.sessionVariables.PKG_CONFIG_PATH = "/run/current-system/sw/lib/pkgconfig:${config.home.homeDirectory}/.nix-profile/lib/pkgconfig";
 
   programs.home-manager.enable = true;
-  programs.git = {
-    enable = true;
-    settings.user = (builtins.head osConfig.programs.git.config).user; # one identity, defined in modules/programs/git.nix
-  };
-  programs.gh = {
-    enable = true;
-    # gitCredentialHelper would own credential."https://github.com".helper;
-    # m2-git-app.nix replaces it with the M2-app-first chain and calls
-    # `gh auth git-credential` itself as the fallback.
-    gitCredentialHelper.enable = false;
-  };
+  # git/gh deliberately NOT managed here: identity + the gh-as-credential
+  # helper live in /etc/gitconfig (modules/programs/git/git.nix), gh is
+  # systemwide (modules/programs/gh.nix). A Nix-managed ~/.gitconfig or
+  # ~/.config/gh is a read-only store symlink and breaks
+  # `gh auth login/refresh`.
   programs.bash = {
     enable = true;
     historySize = 100000000;
