@@ -104,8 +104,9 @@ in
   # with ~160k. The CLAUDE.md fallback for dirs without AGENTS.md is off as well
   # (OPENCODE_DISABLE_CLAUDE_CODE_PROMPT, hm-module.nix).
   instructions = [
+    "AGENTS.md"
     "MACHINE-SQUARED.md"
-    "${home}/.config/opencode/M2-GIT-GITHUB.md"
+    # "${home}/.config/opencode/M2-GIT-GITHUB.md"
   ];
 
   # Native compaction is the LAST RESORT; DCP (dcp.nix) is the context manager.
@@ -160,8 +161,8 @@ in
   references = {
     opencode-v2 = {
       repository = "anomalyco/opencode";
-      branch = "v2";
-      description = "OpenCode V2 source code and documentation. Use for understanding V2 internals, hooks, plugins, SDK, and migration details. Check @opencode skill first.";
+      branch = "dev";
+      description = "OpenCode V2 source code and documentation. Use for understanding V2 internals, hooks, plugins, SDK, and migration details. Check @opencode skill for general harness documentation.";
     };
     nixpkgs = {
       repository = "NixOS/nixpkgs";
@@ -210,6 +211,10 @@ in
     home-assistant-server = {
       path = "~/Projects/home-assistant-server/";
       description = "LLM-managed documentation for the live home assistant instance.";
+    };
+    m2-git-github = {
+      path = "${home}/.config/opencode/M2-GIT-GITHUB.md";
+      description = "Docs for the way git/github auth is set up for the agent.";
     };
   };
 }
