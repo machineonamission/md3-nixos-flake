@@ -1,7 +1,12 @@
 # Filesystems and disks: NTFS (BitLocker HDD), FUSE, KDE Partition Manager.
 {
-  # Linux 7.1+ NTFS driver (needs linuxPackages_latest, system/boot.nix)
-  boot.supportedFilesystems = [ "ntfs" ];
+  # Linux 7.1+ NTFS driver (needs linuxPackages_latest, system/boot.nix).
+  # xfs = root fs since the 2026-12 migration (stage-1 auto-adds mount fsTypes
+  # to the initrd, but keep it explicit).
+  boot.supportedFilesystems = [
+    "ntfs"
+    "xfs"
+  ];
 
   # NTFS driver choice: udisks (Plasma/Dolphin automount) uses its built-in
   # order `ntfs_drivers=ntfs3,ntfs`, i.e. the Paragon ntfs3 driver first.
