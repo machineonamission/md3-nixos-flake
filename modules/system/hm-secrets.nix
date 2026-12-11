@@ -4,8 +4,7 @@
 # agenix + age.identityPaths set up.
 #
 # Files land at the paths OpenCode already references as {file:...}
-# (modules/llm/opencode/settings.nix) and the M2 credential helper already
-# expects (~/.config/m2-git/identity.pem) — so the consuming configs stay
+# (modules/llm/opencode/settings.nix) — so the consuming configs stay
 # byte-identical between "secret copied by hand" and "secret from agenix".
 #
 # agenix decrypts into $XDG_RUNTIME_DIR/agenix/ and symlinks these paths; the
@@ -41,10 +40,6 @@ in
     # read by the opencode serve unit's ExecStartPre (opencode service set)
     opencode-server-password = sec "opencode-server-password" // {
       path = "${home}/.config/opencode/secrets/opencode-server-password";
-    };
-    # M2 GitHub App private key, read by git-credential-m2app / m2gh
-    m2-git-identity = sec "m2-git-identity" // {
-      path = "${home}/.config/m2-git/identity.pem";
     };
   };
 }

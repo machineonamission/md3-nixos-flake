@@ -6,8 +6,8 @@
 # never built, because nothing forces it.
 #
 # Both machines get the same version and the same M2 git-identity wrapper, so
-# agent shells commit as M² and git-credential-m2app answers (M2_AGENT=1) on
-# every host — see the postFixup below and home/m2-git-app.nix.
+# agent shells commit as M² on every host (see the postFixup below; auth is
+# gh, wired systemwide — modules/programs/git/git.nix).
 #
 # Don't keep an opencode.jsonc next to the generated config: OpenCode prefers
 # it over opencode.json, and the generated file would silently lose.
@@ -19,6 +19,13 @@
   system,
 }:
 let
+  # M² commit identity (authorship only — auth is Melody's gh, see
+  # modules/programs/git/git.nix). The email is the GitHub App's bot noreply
+  # address so GitHub links agent commits to the bot account (NOT Melody's,
+  # NOT the banned m2-machine-squared ghost user).
+  m2Name = "M²";
+  m2Email = "364576921+m-machine-squared[bot]@users.noreply.github.com";
+
   # Workaround 1: upstream's node_modules FOD hash (nix/hashes.json) is wrong
   # for what Bun actually fetches (anomalyco/opencode#59882, still broken at
   # v2.5.1), so we pin the real one per version+system in ./hashes.json.
@@ -89,8 +96,8 @@ let
       # as highest-priority env config, so agent commits are authored M² while
       # Melody's own shells (SSH, konsole — anything not spawned by opencode)
       # stay Melody. GIT_CONFIG_* counts as config, so user.useConfigOnly is
-      # satisfied. M2_AGENT gates git-credential-m2app (home/m2-git-app.nix):
-      # app tokens for pushes from these shells, Melody's gh oauth elsewhere.
+      # satisfied. Auth is separate from authorship: pushes authenticate with
+      # Melody's gh oauth via the credential helper in /etc/gitconfig.
       # NEVER set user.name/user.email per-repo instead — that made Melody's
       # CLI commits in those repos M²'s (fixed 2026-12-06).
       postFixup = ''
@@ -99,10 +106,9 @@ let
         #!/bin/sh
         export GIT_CONFIG_COUNT=2
         export GIT_CONFIG_KEY_0=user.name
-        export GIT_CONFIG_VALUE_0='M²'
+        export GIT_CONFIG_VALUE_0='${m2Name}'
         export GIT_CONFIG_KEY_1=user.email
-        export GIT_CONFIG_VALUE_1='364576921+m-machine-squared[bot]@users.noreply.github.com'
-        export M2_AGENT=1
+        export GIT_CONFIG_VALUE_1='${m2Email}'
         exec @OUT@/bin/.opencode-launcher "$@"
         EOF
                 sed -i "s|@OUT@|$out|" "$out/bin/opencode"
@@ -133,11 +139,11 @@ let
           printf '{"version":"%s"}\n' "$OPENCODE_VERSION" > "packages/cli/dist/$cli_package/package.json"
         '';
         postFixup = (old.postFixup or "") + ''
-          # M2 git identity + M2_AGENT marker, same scheme as the CLI shim
-          # above: exported into the Electron process, inherited by the bundled
-          # CLI and every agent shell it spawns.
+          # M2 git identity, same scheme as the CLI shim above: exported into
+          # the Electron process, inherited by the bundled CLI and every agent
+          # shell it spawns.
           substituteInPlace "$out/bin/opencode-desktop" \
-            --replace-fail 'exec -a' 'export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=M² GIT_CONFIG_KEY_1=user.email GIT_CONFIG_VALUE_1=364576921+m-machine-squared[bot]@users.noreply.github.com M2_AGENT=1; exec -a'
+            --replace-fail 'exec -a' 'export GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=${m2Name} GIT_CONFIG_KEY_1=user.email GIT_CONFIG_VALUE_1=${m2Email}; exec -a'
         '';
       });
 in

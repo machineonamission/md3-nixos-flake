@@ -24,11 +24,8 @@ NIXOS/
 ├── home/                        home-manager for melody (useGlobalPkgs, useUserPackages)
 │   ├── melody.nix               ~100 user packages: JetBrains ×8, dev toolchains
 │   │                            (rustup/bun/uv/dotnet), browsers ×3, Wine, creative,
-│   │                            KDE apps, nix tooling (nixd/nil/statix) + git identity
-│   │                            reuse from modules, bash, gh, ssh config
-│   ├── m2-git-app.nix           M2 GitHub App auth: git-credential-m2app helper,
-│   │   └── m2-git-app/          m2gh, github.com helper chain (app first, gh
-│   │                            fallback). Key stays at ~/.config/m2-git (0600)
+│   │                            KDE apps, nix tooling (nixd/nil/statix), bash,
+│   │                            ssh config (git/gh are systemwide, NOT here)
 │   └── spotify.nix              Spotify flatpak (pkgs.spotify removed in 26.11)
 │
 └── modules/
@@ -90,7 +87,11 @@ NIXOS/
     │
     ├── programs/                ── software ──
     │   ├── cli-tools.nix            jq/ripgrep/fd/nixfmt/gpg/android-tools/archivers…
-    │   ├── git.nix                /etc/gitconfig (Melody) + /etc/git-m2.conf (M²)
+    │   ├── git/                     git.nix: /etc/gitconfig — Melody identity,
+    │   │                            useConfigOnly, gh auth as github.com credential
+    │   │                            helper (systemwide, agent included)
+    │   ├── gh.nix                   gh in environment.systemPackages; ~/.config/gh
+    │   │                            deliberately never Nix-managed (gh auth must work)
     │   ├── apps.nix               firefox, steam, kdeconnect, onedrive
     │   ├── affinity.nix           (desktop) Affinity by Canva as a wine-apps app:
     │   │                          official MSIX, APL+WineFix, DXVK d3d9, vkd3d-proton
