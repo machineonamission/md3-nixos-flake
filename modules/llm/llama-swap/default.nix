@@ -122,7 +122,7 @@ in
     listenAddress = "0.0.0.0"; # reachable via https://llama-swap.melhome.me (NPM on MelServer3)
     settings = {
       # Public endpoint (proxied by Nginx Proxy Manager): every consumer —
-      # OpenCode (providers.nix + opencode-llama plugin), HA voice, the web UI —
+      # OpenCode (npm llama-claw plugin, settings.nix), HA voice, the web UI —
       # must send this key (Bearer / x-api-key). Resolved from the
       # LLAMA_SWAP_KEY env var at config load (EnvironmentFile from agenix,
       # modules/system/secrets.nix); unset = service refuses to start.

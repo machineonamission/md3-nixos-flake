@@ -7,9 +7,11 @@
 #     repo's `homeManagerModules.opencode` flake output. Flavor `tablet`.
 #   * wsl (NixOS on the Windows laptop, ../../hosts/mellaptop5/): flavor `wsl`.
 #
-# All three set m2.opencode.llamaPlugin (github:Machine-Squared/opencode-llama):
-# the plugin registers the llama-swap provider with LIVE discovery, so no model
-# list is baked into opencode.json anywhere (providers.nix keeps llama-swap out).
+# The llama-swap provider comes from the published `@machine-squared/llama-claw`
+# npm plugin (settings.nix): live discovery, provider auto-creation, catalog
+# metadata via the server's `meta.llamaswap` block, read-audio interception.
+# The old opencode-llama v1 flake input was retired 2026-12-11 (no model list
+# is baked into opencode.json anywhere; providers.nix keeps llama-swap out).
 #
 # Everything in ~/.config/opencode that matters is generated here:
 #   opencode.json  — programs.opencode.settings, schema-validated at build time
@@ -39,7 +41,6 @@ let
   home = config.home.homeDirectory;
   secrets = "${home}/.config/opencode/secrets";
   catalog = import ../models { inherit lib; };
-  llamaPlugin = cfg.llamaPlugin;
 in
 {
   options.m2.opencode = {
@@ -67,19 +68,6 @@ in
         (./default.nix); the tablet keeps nixpkgs' unless it overrides it.
       '';
     };
-    llamaPlugin = lib.mkOption {
-      type = lib.types.nullOr lib.types.path;
-      default = null;
-      example = lib.literalExpression "inputs.opencode-llama";
-      description = ''
-        Path to the opencode-llama plugin source (github:machineonamission/opencode-llama,
-        flake input with flake=false). When set, the plugin registers the
-        llama-swap provider itself (live discovery from the server, catalog
-        patched from ./llama-plugin.nix) and the hand-written llama-swap
-        provider in providers.nix is omitted. null keeps the hand-written
-        provider (tablet).
-      '';
-    };
   };
 
   config = {
@@ -90,15 +78,10 @@ in
       settings = import ./settings.nix {
         inherit
           lib
-          catalog
           home
           secrets
-          llamaPlugin
           ;
-        # runtime for the `listen` audio MCP server; never forced on the
-        # tablet, where llamaPlugin is null and settings.nix omits the server
-        # (lazy: bun/ffmpeg are only referenced inside the optionalAttrs).
-        bun = pkgs.bun;
+        # absolute ffmpeg path for llama-claw's read-audio hook (settings.nix).
         ffmpeg = pkgs.ffmpeg;
         flavor = cfg.host;
         inherit (cfg.package) version;

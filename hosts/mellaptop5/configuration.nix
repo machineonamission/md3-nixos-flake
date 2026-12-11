@@ -66,9 +66,9 @@
     users.melody.imports = [
       ./home.nix
       # the shared generated ~/.config/opencode (desktop / tablet / wsl — same
-      # source, host picked below; the opencode-llama plugin below makes the
-      # llama-swap provider live-discovered, nothing model-list-shaped in
-      # opencode.json)
+      # source, host picked below; the npm llama-claw plugin in settings.nix
+      # makes the llama-swap provider live-discovered, nothing
+      # model-list-shaped in opencode.json)
       ../../modules/llm/opencode/hm-module.nix
       # m2gh + git-credential-m2app (M2 GitHub App push auth, M2_AGENT-gated;
       # the wrapped opencode package below is what sets M2_AGENT=1)
@@ -87,10 +87,6 @@
         inherit opencodePkgs;
         system = pkgs.stdenv.hostPlatform.system;
       }).opencode;
-    # Live llama-swap discovery against the desktop's public endpoint
-    # (modules/llm/opencode/llama-plugin.nix picks the URL from the `wsl`
-    # flavor; auth via the llama-swap-key agenix secret).
-    llamaPlugin = inputs.opencode-llama;
   };
 
   # agenix: private age key (never in git) for this host — see secrets.nix.

@@ -269,8 +269,8 @@ let
   #                         compaction point, compaction.buffer = 0): the
   #                         tiered spec's inputLimit (serve.sh reserves the
   #                         thinking + answer room), else ctx minus the
-  #                         compaction headroom — the exact rule opencode/
-  #                         llama-plugin.nix and dcp.nix derive, so limits and
+  #                         compaction headroom — the exact rule
+  #                         llama-claw (meta.llamaswap.input_limit) and dcp.nix derive, so limits and
   #                         DCP thresholds agree whichever path discovers them.
   inputLimitFor = s: s.inputLimit or (s.ctx - s.ctx * compactionHeadroomPct / 100);
   metaFor = s: {

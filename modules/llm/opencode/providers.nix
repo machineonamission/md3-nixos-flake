@@ -1,11 +1,13 @@
 # providers.nix — OpenCode providers OTHER than llama-swap.
 #
 # The llama-swap provider and every model under it are registered at runtime by
-# the opencode-llama plugin (llama-plugin.nix): it discovers /v1/models live and
+# the npm llama-claw plugin (@machine-squared/llama-claw, settings.nix): it
+# discovers /v1/models live and
 # patches in the authoritative metadata from Nix. Nothing model-list-shaped is
 # baked into opencode.json anymore, so adding a model to llama-swap no longer
 # means rebuilding OpenCode's config, and every machine sees the same live list.
-# (This is why m2.opencode.llamaPlugin is set on desktop AND laptop AND tablet.)
+# (This is why the npm llama-claw plugin in settings.nix is configured on
+# every machine — desktop, laptop and tablet alike.)
 #
 # auth: llama-swap.melhome.me is a public endpoint (Nginx Proxy Manager on
 # MelServer3) and llama-swap enforces apiKeys — every provider that reaches it

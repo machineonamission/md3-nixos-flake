@@ -60,8 +60,8 @@ let
   #    llama.cpp sniffs the bytes and ignores format anyway).
   #
   # The third gate is per-model capabilities.input, which OpenCode enforces at
-  # request assembly — no patch needed, the opencode-llama plugin sets it from
-  # Nix (llama-plugin.nix `audio = true` from the audioModel preset).
+  # request assembly — no patch needed: the npm llama-claw plugin declares the
+  # audio modality (audioInput default true) from the server's live catalog.
   opencode = (opencodePkgs.opencode.override { inherit node_modules; }).overrideAttrs (
     finalAttrs: old: {
       postPatch = (old.postPatch or "");

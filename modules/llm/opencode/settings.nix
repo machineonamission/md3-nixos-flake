@@ -17,17 +17,12 @@
 # changed between versions branch on it, so each machine's config validates.
 {
   lib,
-  catalog,
   home,
   secrets,
   flavor ? "desktop",
   version,
-  # path to the opencode-llama plugin (flake input, desktop); null = no plugin,
-  # the llama-swap provider stays hand-written in providers.nix (tablet).
-  llamaPlugin ? null,
-  # runtime for the `listen` audio MCP server (see mcp.servers below); null on
-  # the tablet, which has no plugin.
-  bun ? null,
+  # ffmpeg package for llama-claw's read-audio hook (video/exotic audio ->
+  # 16 kHz WAV); null = fall back to whatever is on PATH.
   ffmpeg ? null,
 }:
 let
@@ -75,33 +70,28 @@ in
     "@nandoblanco/opencode-local-backup"
     # "opencode-models-discovery@latest" # only the llama-server provider uses it now
     "@machineonamission/opencode-resume" # resume interrupted turns from the composer; source: github.com/machineonamission/opencode-resume-plugin
-    
-  ] ++ [
-    {
-        package = "@machine-squared/llama-claw";
-        options = {
-           matchPackage = "@machine-squared/llama-claw";
-            servers.llama-claw = {
-                baseURL = "https://llama-swap.melhome.me/v1";
-                apiKey = "{file:${secrets}/llama-swap-key}";
-            };
-        };
-    }
+
   ]
-  # llama-swap model discovery (limits, caps, effort variants) — replaces the
-  # hand-written llama-swap provider from providers.nix on the desktop.
-  ++ lib.optionals (llamaPlugin != null) [
+  # llama-swap/live discovery, provider registration and catalog metadata all
+  # come from the published npm package now: it auto-creates the provider from
+  # `servers.<id>` below, maps caps/limits from the server's `meta.llamaswap`
+  # block (NixOS-side source: modules/llm/llama-swap/helpers.nix `metaFor`),
+  # and its read-audio hook transcodes media Reads for audio-capable models.
+  # Replaces the retired opencode-llama (v1) plugin + its llama-plugin.nix.
+  ++ [
     {
-      # toString: a flake input carries sourceInfo metadata; the config schema
-      # wants the plain store-path string.
-      package = toString llamaPlugin;
-      options = import ./llama-plugin.nix {
-        inherit
-          lib
-          catalog
-          flavor
-          secrets
-          ;
+      package = "@machine-squared/llama-claw";
+      # opencode's process has no ffmpeg on PATH under NixOS; the read-audio
+      # hook needs an absolute store path (llama-claw src/read-audio.ts).
+      options = {
+        matchPackage = "@machine-squared/llama-claw";
+        servers.llama-claw = {
+          baseURL = "https://llama-swap.melhome.me/v1";
+          apiKey = "{file:${secrets}/llama-swap-key}";
+        };
+      }
+      // lib.optionalAttrs (ffmpeg != null) {
+        ffmpeg = "${ffmpeg}/bin/ffmpeg";
       };
     }
   ];
@@ -156,25 +146,12 @@ in
       url = "https://mcp.grep.app";
     };
   }
-  # `listen`: feeds audio files (recordings, voice notes) to the audio-input
-  # models. OpenCode's own attachment pipeline drops audio, but MCP tool
-  # results pass audio through to the model request. bun runs the TS directly
-  # from the flake input checkout; ffmpeg normalises everything else to the
-  # one format every path accepts (16 kHz mono WAV). Gated on llamaPlugin so
-  # the tablet (no plugin, no audio models) stays byte-identical.
-  // lib.optionalAttrs (llamaPlugin != null && bun != null && ffmpeg != null) {
-    audio = {
-      type = "local";
-      command = [
-        "${bun}/bin/bun"
-        "${llamaPlugin}/src/mcp-listen.ts"
-      ];
-      environment = {
-        FFMPEG = "${ffmpeg}/bin/ffmpeg";
-        FFPROBE = "${ffmpeg}/bin/ffprobe";
-      };
-    };
-  };
+  # `listen`/audio MCP server retired 2026-12-11: OpenCode core stubs non-image
+  # MCP binary results ("[Binary resource … saved to …]"), so inline audio from
+  # MCP never reached a model. llama-claw now intercepts the Read tool itself
+  # (see ~/Projects/llama-claw src/read-audio.ts): `read` on a video/exotic-audio
+  # file is transcoded to 16 kHz mono WAV on the fly via the ffmpeg path below.
+  ;
 
   # Everything here is shared between machines EXCEPT the two path-based
   # references at the bottom (desktop checkouts the tablet doesn't have).
