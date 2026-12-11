@@ -57,7 +57,7 @@ in
     credential."https://github.com".helper = [
       ""
       "!${gitCredentialM2app}/bin/git-credential-m2app "
-      "!${pkgs.lib.getExe pkgs.gh} auth git-credential"
+      "!gh auth git-credential "
     ];
     # Refuse commits with no explicit identity (system config supplies
     # Melody's; the wrapped opencode binary supplies M²'s via GIT_CONFIG_*

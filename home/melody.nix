@@ -176,24 +176,6 @@
 
   programs.home-manager.enable = true;
   programs.direnv.enable = true;
-  programs.git = {
-    enable = true;
-    settings = {
-      user = (builtins.head osConfig.programs.git.config).user;
-      core.fileMode = false;
-      }; # one identity, defined in modules/programs/git.nix
-  };
-  programs.bash = {
-    enable = true;
-    historySize = 100000000;
-  };
-  programs.gh = {
-    enable = true;
-    # gitCredentialHelper would own credential."https://github.com".helper;
-    # home/m2-git-app.nix replaces it with the M2-app-first chain and calls
-    # `gh auth git-credential` itself as the fallback.
-    gitCredentialHelper.enable = false;
-  };
 
   # SSH config (raw file — avoids conflict with NixOS programs.ssh module)
   home.file.".ssh/config".text = ''
