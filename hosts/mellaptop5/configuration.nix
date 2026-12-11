@@ -19,6 +19,9 @@
     ../../modules/programs/git.nix # /etc/gitconfig (Melody) + git-m2.conf (M²)
     ../../modules/system/locale.nix # timezone + locale
     ../../modules/programs/rustup
+    # the desktop's `opencode serve --service` user unit, so 127.0.0.1:4096 is
+    # a managed service instead of whatever shell last happened to spawn it.
+    ../../modules/llm/opencode/serve.nix
   ];
 
   # NixOS-WSL: systemd activation shim, /etc/wsl.conf generation, WSL interop
@@ -49,14 +52,43 @@
   };
 
   # opencode-local-memory embeds onnxruntime-node (a prebuilt glibc .so that
-  # dlopens libstdc++, which NixOS has nowhere the default loader looks). On
-  # the desktop that's solved by LD_LIBRARY_PATH on the `opencode serve
-  # --service` unit (modules/llm/opencode/serve.nix); here the CLI auto-starts
-  # its own background service from whatever shell invoked it, so use nix-ld
-  # (system-wide, covers every spawn path) with the one lib it needs.
+  # dlopens libstdc++, which NixOS has nowhere the default loader looks). The
+  # serve unit sets LD_LIBRARY_PATH, but the connector starts its own servers
+  # and TUIs spawn from any shell, so use nix-ld (system-wide, covers every
+  # spawn path) with the one lib it needs.
   programs.nix-ld = {
     enable = true;
     libraries = [ pkgs.stdenv.cc.cc.lib ];
+  };
+
+  # Loopback only: WSL runs in mirrored networking mode (shares the Windows
+  # host's interfaces), so 0.0.0.0 would expose the service on the LAN — and
+  # nothing here needs it, opencode.melhome.me proxies the desktop, not this.
+  m2.opencode.serve.hostname = "127.0.0.1";
+
+  # The Windows desktop's WSL connector execs `wsl --exec bash -se` before any
+  # login profile runs, and its first act is a PATH filter built from awk+sed:
+  # on bare NixOS both are "command not found" and the sidecar dies with exit
+  # 127 before the server ever starts (the reason the card said "Can't reach").
+  # nixos-wsl's extraBin lands in /bin, which is on wsl.exe's default PATH.
+  wsl.extraBin = [
+    { src = "${pkgs.gawk}/bin/awk"; name = "awk"; }
+    { src = "${pkgs.gnused}/bin/sed"; name = "sed"; }
+  ];
+
+  # The serve unit is a USER unit and nobody is logged in when WSL starts:
+  # linger makes user@1000 (and thus opencode.service) come up at WSL boot, so
+  # 127.0.0.1:4096 listens before the Windows desktop app probes it.
+  systemd.services.enable-linger-melody = {
+    description = "Enable lingering for melody's user session";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "systemd-userdbd.service" ];
+    wants = [ "systemd-userdbd.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${pkgs.systemd}/bin/loginctl enable-linger melody";
+    };
   };
 
   home-manager = {

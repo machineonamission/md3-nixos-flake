@@ -25,10 +25,12 @@
 # reuse this unit. Drop it once upstream fixes the lookup.
 {
   config,
+  lib,
   pkgs,
   ...
 }:
 let
+  cfg = config.m2.opencode.serve;
   opencode = config.home-manager.users.melody.programs.opencode.package;
 
   # Runs before serve: `opencode service set` writes ~/.local/state/opencode/
@@ -36,29 +38,43 @@ let
   provision = pkgs.writeShellScript "opencode-service-provision" ''
     set -eu
     oc="${opencode}/bin/opencode"
-    $oc service set hostname 0.0.0.0
+    $oc service set hostname ${cfg.hostname}
     $oc service set port 4096
     $oc service set password "$(cat "$HOME/.config/opencode/secrets/opencode-server-password")"
   '';
 in
 {
-  home-manager.users.melody.systemd.user.tmpfiles.rules = [
-    "L+ %S/opencode/service.json - - - - service-prod.json"
-  ];
+  options.m2.opencode.serve.hostname = lib.mkOption {
+    type = lib.types.str;
+    default = "0.0.0.0";
+    description = ''
+      Address the opencode background service binds to. The desktop keeps
+      0.0.0.0 (opencode.melhome.me proxies to it); hosts where 0.0.0.0 would
+      leak the service onto the LAN (the WSL laptop runs WSL mirrored
+      networking, which shares the Windows host's interfaces) override it to
+      "127.0.0.1".
+    '';
+  };
 
-  home-manager.users.melody.systemd.user.services.opencode = {
-    Unit.Description = "opencode server";
-    Service = {
-      WorkingDirectory = "%h";
-      ExecStartPre = provision;
-      ExecStart = "${opencode}/bin/opencode serve --service";
-      Restart = "on-failure";
-      # opencode-local-memory embeds with @huggingface/transformers + onnxruntime-node
-      # (CPU-only, never touches llama-swap/VRAM): a prebuilt glibc .so that dlopens
-      # libstdc++.so.6, which NixOS has nowhere the default loader looks. Plugins run
-      # in this process, so the unit's env is what they load libraries with.
-      Environment = [ "LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib" ];
+  config = {
+    home-manager.users.melody.systemd.user.tmpfiles.rules = [
+      "L+ %S/opencode/service.json - - - - service-prod.json"
+    ];
+
+    home-manager.users.melody.systemd.user.services.opencode = {
+      Unit.Description = "opencode server";
+      Service = {
+        WorkingDirectory = "%h";
+        ExecStartPre = provision;
+        ExecStart = "${opencode}/bin/opencode serve --service";
+        Restart = "on-failure";
+        # opencode-local-memory embeds with @huggingface/transformers + onnxruntime-node
+        # (CPU-only, never touches llama-swap/VRAM): a prebuilt glibc .so that dlopens
+        # libstdc++.so.6, which NixOS has nowhere the default loader looks. Plugins run
+        # in this process, so the unit's env is what they load libraries with.
+        Environment = [ "LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib" ];
+      };
+      Install.WantedBy = [ "default.target" ];
     };
-    Install.WantedBy = [ "default.target" ];
   };
 }
