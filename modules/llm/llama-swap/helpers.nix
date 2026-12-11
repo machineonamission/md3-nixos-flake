@@ -557,7 +557,7 @@ let
           (lib.getExe (tieredServe s.id s))
           "--port \${PORT}"
         ]
-        ++ lib.optional (s.cacheRamMiB != null) "--cache-ram ${toString s.cacheRamMiB} --cache-idle-slots"
+        ++ lib.optional (s.cacheRamMiB != null) "--cache-ram ${toString s.cacheRamMiB}" # --cache-idle-slots"
         # the context window is ours, not serve.sh's: the fork's CTX is the
         # standalone fallback, and this trailing -c (appended via "$@") wins.
         # Presets.nix is the source of truth; the window is pay-as-you-go (KV

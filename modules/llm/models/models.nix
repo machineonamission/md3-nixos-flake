@@ -44,7 +44,7 @@ let
     cpus = "0-15";
     # parked OpenCode sessions in host RAM instead of re-prefilled: 6 GiB (~3-4
     # sessions of 90k), was 8. serve.sh alone: -cram 2048, no --cache-idle-slots.
-    cacheRamMiB = 6144;
+    # cacheRamMiB = 6144;
     # `max` effort: chunked thinking on the OpenAI endpoint (SERVE.md §max).
     # Installed opencode is v2.4.4+5b84793, whose runner (packages/core/src/
     # session/runner/llm.ts) continues a `length` stop twice before failing the
