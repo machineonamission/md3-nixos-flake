@@ -40,7 +40,7 @@ in
     # without one compress call, and native compaction caught it.
     summaryBuffer = true;
     showCompression = true;
-    minContextLimit = 90_000;
+    minContextLimit = 90000;
     nudgeForce = "soft";
     nudgeFrequency = 5;
     maxContextLimit = "90%";
