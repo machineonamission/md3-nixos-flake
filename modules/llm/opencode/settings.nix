@@ -98,34 +98,34 @@ in
       # mirror the llama-swap NoBoost entry (ctx 262144, output 131072,
       # prompt room = ctx - (xhigh 20k/2 + answer 12k), per presets.nix) and
       # the server itself is authoritative for the effort ladder.
-      // lib.optionalAttrs isDesktop {
-        servers.flashprof-8080 = {
-          baseURL = "http://127.0.0.1:8080/v1";
-          apiKey = false;
-          displayName = "Flash-Next :8080 (profiling)";
-          defaultContext = 262144;
-          defaultOutput = 131072;
-          extraModels = [
-            {
-              id = "Qwen3.8-Flash-Next-Tiered-NoBoost";
-              name = "Flash-Next NoBoost (:8080, profiling)";
-              context = 262144;
-              input = 240144;
-              output = 131072;
-              efforts = [
-                "low"
-                "medium"
-                "high"
-                "xhigh"
-                "max"
-              ];
-              tools = true;
-              image = true;
-              settings.reasoningEffort = "low";
-            }
-          ];
-        };
-      }
+      # // lib.optionalAttrs isDesktop {
+      #   servers.flashprof-8080 = {
+      #     baseURL = "http://127.0.0.1:8080/v1";
+      #     apiKey = false;
+      #     displayName = "Flash-Next :8080 (profiling)";
+      #     defaultContext = 262144;
+      #     defaultOutput = 131072;
+      #     extraModels = [
+      #       {
+      #         id = "Qwen3.8-Flash-Next-Tiered-NoBoost";
+      #         name = "Flash-Next NoBoost (:8080, profiling)";
+      #         context = 262144;
+      #         input = 240144;
+      #         output = 131072;
+      #         efforts = [
+      #           "low"
+      #           "medium"
+      #           "high"
+      #           "xhigh"
+      #           "max"
+      #         ];
+      #         tools = true;
+      #         image = true;
+      #         settings.reasoningEffort = "low";
+      #       }
+      #     ];
+      #   };
+      # }
       // lib.optionalAttrs (ffmpeg != null) {
         ffmpeg = "${ffmpeg}/bin/ffmpeg";
       };
