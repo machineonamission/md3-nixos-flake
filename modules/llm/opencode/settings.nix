@@ -86,7 +86,7 @@ in
       options = {
         matchPackage = "@machine-squared/llama-claw";
         servers.llama-claw = {
-          baseURL = "https://llama-swap.melhome.me/v1";
+          baseURL = "http://localhost:9930/v1";
           apiKey = "{file:${secrets}/llama-swap-key}";
         };
       }

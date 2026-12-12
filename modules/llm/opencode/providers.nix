@@ -27,7 +27,7 @@
     name = "llama-server (llama.cpp)";
     package = "@opencode/ai/providers/openai-compatible";
     settings = {
-      baseURL = "https://llama-swap.melhome.me/v1";
+      baseURL = "http://localhost:9930/v1";
       apiKey = "{file:${secrets}/llama-swap-key}";
       modelsDiscovery = {
         enabled = true;
@@ -40,7 +40,7 @@
     package = "@machine-squared/llama-claw";
     settings = {
       modelsDiscovery.enabled = false;
-      baseURL = "https://llama-swap.melhome.me/v1";
+      baseURL = "http://localhost:9930/v1";
       apiKey = "{file:${secrets}/llama-swap-key}";
     };
   };
