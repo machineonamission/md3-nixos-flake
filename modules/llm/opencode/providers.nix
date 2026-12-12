@@ -39,7 +39,7 @@
   llama-claw = {
     package = "@machine-squared/llama-claw";
     settings = {
-      modelsDiscovery.enabled = false;
+      modelsDiscovery.enabled = true;
       baseURL = "http://localhost:9930/v1";
       apiKey = "{file:${secrets}/llama-swap-key}";
     };

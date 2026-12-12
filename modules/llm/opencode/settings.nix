@@ -119,6 +119,7 @@ in
                 "xhigh"
                 "max"
               ];
+              capabilities = [ "text" "tools" "image" ];
               settings.reasoningEffort = "low";
             }
           ];
