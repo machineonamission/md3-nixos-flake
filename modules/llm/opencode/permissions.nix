@@ -12,8 +12,16 @@
 #      silently. Denied in Builder, ask in System Admin, allowed in NO RESTRICTIONS.
 #   2. `rm -r` of $HOME or / itself (every agent; never in the way of real work).
 #   3. reading/writing the tokens in ~/.config/opencode/secrets (every agent).
-# No tool-preference rules (native tools over shell is guidance in the global
-# AGENTS.md), no edit locks, git push allowed (M2's own git identity).
+#   4. FILE reads/searches/edits through the shell (every agent, 2026-12-12): cat/bat/
+#      less/more, rg/ag, grep -r (and grep on an explicit path), sed -n / sed -i.
+#      The opencode read/glob/grep/edit tools are permission gated, auto-load AGENTS.md
+#      context and don't do CLI "surgery"; the shell is for RUNNING things. This is
+#      steering, not a boundary: python -c, awk, jq etc. can still read files. The
+#      global AGENTS.md + memory carry the instruction, the deny reminds the model.
+#      Bare pipe filters stay allowed (`cmd | grep x`, `| head`, `| tail`, `| sed s/a/b/`):
+#      each part of a pipeline is judged on its own, so `cat f | grep x` is blocked at
+#      the `cat` part, while `nix build 2>&1 | grep error` is untouched.
+# No other tool-preference rules, no edit locks, git push allowed (M2's own git identity).
 # Modes: Isolated (no fs) < Planner (read-only shell, the rest asks) < Builder <
 # System Admin (+ sudo on ask) < NO RESTRICTIONS.
 #
@@ -39,6 +47,8 @@
 #     appended to the hidden tool-less title/summary agents (built-in `* * deny`), so
 #     `global` holds denies only.
 #   * a turn's agent is fixed when it starts; a switch applies from the next message.
+#   * the `grep` action's resource is the REGEX, not the path, so the grep TOOL can't be
+#     path-gated (it can search the secrets dir; read/edit/shell guards don't cover it).
 #
 # Built-in `build` (the UI falls back to it when it loses the selection: the
 # 2026-12-01 "vape carts" session silently went M2.2 -> build, and global then asked
@@ -50,6 +60,58 @@ let
   allow = rule "allow";
   ask = rule "ask";
   deny = rule "deny";
+
+  # File access through the shell (block 4 in the header). Patterns are matched against
+  # each pipeline part separately, and the last match wins, so these (in `guards`) beat
+  # every allow above them, Planner's allowlist and Builder's `allow shell *` included.
+  #
+  # Pure file readers/searchers: denied outright. `cat *` also catches `cat > f <<EOF`.
+  readers = [ "cat" "bat" "less" "more" "rg" "ag" ];
+  # Common prefixes that run another command.
+  prefixes = [ "env" "command" "exec" "time" "nice" "xargs" ];
+  # `xargs grep ...`, `find . -exec cat {} +`, etc.
+  viaXargsFind = c: [
+    "xargs * ${c} *"
+    "find * -exec ${c} *"
+    "find * -execdir ${c} *"
+  ];
+  reader = c:
+    [ "${c} *" "/*/${c} *" ] # plain and absolute-path (/run/current-system/sw/bin/cat)
+    ++ map (p: "${p} ${c} *") prefixes
+    ++ viaXargsFind c;
+  # grep: recursive flags (-r, -R, -rn, -ir, ...) or an explicit path operand. A bare
+  # `grep pattern file` can't be told apart from a pipe filter, so that stays allowed.
+  recursiveFlags = concatMap (p: [ "-${p}r*" "-${p}R*" ]) [ "" "i" "n" "I" "E" "l" "H" ];
+  grepForms = g:
+    map (f: "${g} ${f}") recursiveFlags
+    ++ map (f: "${g} * ${f}") recursiveFlags
+    ++ [
+      "${g} --recursive*"
+      "${g} * --recursive*"
+      "${g} * /*"
+      "${g} * ./*"
+      "${g} * ../*"
+      "${g} * ~*"
+      "${g} * $HOME*"
+    ];
+  # sed: `-n` (the "print lines N-M of a file" idiom) and in-place edits. Plain
+  # `| sed s/a/b/` filters stay allowed.
+  sedForms = [
+    "sed -n *"
+    "sed -i*"
+    "sed -ni*"
+    "sed -Ei*"
+    "sed -ri*"
+    "sed -si*"
+    "sed --in-place*"
+    "sed * -i*"
+    "sed * --in-place*"
+  ];
+  fileViaShell =
+    concatMap reader readers
+    ++ concatMap viaXargsFind [ "grep" "sed" ]
+    ++ concatMap grepForms [ "grep" "egrep" "fgrep" ]
+    ++ sedForms;
 
   # Every agent, last. `rm <flags> ~` etc. as a whole word, so `rm -rf ~/x/build`
   # is untouched.
@@ -68,7 +130,8 @@ let
     "/home"
     home
     "${home}/"
-  ];
+  ]
+  ++ map (deny "shell") fileViaShell;
 
   # Privilege escalation, incl. polkit (Howdy-unlockable, see header).
   escalation = [
@@ -108,13 +171,14 @@ let
   ++ userSystemctl;
 
   # Planner: read-only commands run, anything else asks (Melody is watching in this
-  # mode). Edits in the project, /tmp and plan files; elsewhere ask.
+  # mode). Edits in the project, /tmp and plan files; elsewhere ask. File readers
+  # (cat, rg, ...) are not listed: the opencode tools do that, and `guards` denies them.
   plannerShell = [
     (ask "shell" "*")
   ]
   ++ map (c: allow "shell" "${c} *") [
-    "ls" "tree" "cat" "bat" "head" "tail" "less" "wc" "file" "stat" "du" "df"
-    "grep" "rg" "ag" "fd" "find" "locate" "which" "type" "realpath" "readlink" "basename" "dirname"
+    "ls" "tree" "head" "tail" "wc" "file" "stat" "du" "df"
+    "grep" "fd" "find" "locate" "which" "type" "realpath" "readlink" "basename" "dirname"
     "sort" "uniq" "cut" "tr" "awk" "sed" "jq" "yq" "diff" "cmp" "comm" "column" "nl" "xxd" "od" "strings"
     "echo" "printf" "true" "false" "test" "[" "pwd" "date" "printenv" "id" "whoami" "hostname" "uname"
     "ps" "pgrep" "free" "uptime" "lsblk" "lscpu" "lspci" "lsusb" "ip" "ss" "nvidia-smi" "sensors"
@@ -159,12 +223,12 @@ in
     };
 
     "M2.1 📝 Planner" = agent {
-      description = "Read-only research/planning while Melody watches. Read/glob/grep anything; read-only shell commands (ls, grep, cat, git log/diff, gh view, nix eval/build, curl, journalctl, ...) run, every other command asks. Edits in the project and /tmp run, elsewhere ask. No sudo.";
+      description = "Read-only research/planning while Melody watches. Read/glob/grep anything via the opencode tools; read-only shell commands (ls, git log/diff, gh view, nix eval/build, curl, journalctl, pipe filters like head/tail/grep, ...) run, every other command asks. File reads via shell (cat, rg, grep -r, sed -n/-i) are denied: use the tools. Edits in the project and /tmp run, elsewhere ask. No sudo.";
       rules = plannerRules;
     };
 
     "M2.2 🛠️ Builder" = agent {
-      description = "Default, for unattended work. Every edit and command runs without asking: nix (nix-env/profile/shell, nixos-rebuild build), package managers, git push, anything as the user. Denied: privilege escalation (sudo/pkexec/run0, system-level systemctl changes; --user is fine), rm -r of ~ or /, the opencode secrets.";
+      description = "Default, for unattended work. Every edit and command runs without asking: nix (nix-env/profile/shell, nixos-rebuild build), package managers, git push, anything as the user. Denied: privilege escalation (sudo/pkexec/run0, system-level systemctl changes; --user is fine), rm -r of ~ or /, the opencode secrets, and file reads/searches/edits through the shell (cat/bat/less/more, rg/ag, grep -r, sed -n/-i): use the opencode read/grep/glob/edit tools. Bare pipe filters (| grep, | head, | sed s/a/b/) are fine.";
       rules = builderRules;
     };
 
@@ -179,7 +243,7 @@ in
     };
 
     "M2.5 ⚠️‼️ NO RESTRICTIONS" = agent {
-      description = "DANGEROUS: everything allowed, sudo included. Only rm -r of ~ or / and the opencode secrets stay denied. Behavioral: confirm with Melody before anything destructive.";
+      description = "DANGEROUS: everything allowed, sudo included. Only rm -r of ~ or /, the opencode secrets and file reads/edits through the shell (use the opencode tools) stay denied. Behavioral: confirm with Melody before anything destructive.";
       rules = [
         (allow "edit" "*")
         (allow "shell" "*")
