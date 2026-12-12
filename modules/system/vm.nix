@@ -1,3 +1,4 @@
+{ pkgs, ... } :
 {
   virtualisation.podman.enable = true;
 
@@ -8,4 +9,5 @@
   virtualisation.libvirtd.enable = true;
   virtualisation.libvirtd.qemu.swtpm.enable = true;
   users.groups.libvirt.members = [ "melody" ];
+  environment.systemPackages = with pkgs; [ virt-viewer ];
 }
