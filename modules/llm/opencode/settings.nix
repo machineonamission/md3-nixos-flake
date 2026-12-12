@@ -90,6 +90,40 @@ in
           apiKey = "{file:${secrets}/llama-swap-key}";
         };
       }
+      # Profiling runs (~/flashprof-kit/run.sh) stop llama-swap and bind the
+      # fork's serve.sh to :8080 directly. This llama-claw server targets that
+      # server; the model is a synthesized extraModels entry because plain
+      # llama-server reports no meta.llamaswap block (its /v1/models id is the
+      # model store path), so the Nix-side numbers ARE the catalog: limits
+      # mirror the llama-swap NoBoost entry (ctx 262144, output 131072,
+      # prompt room = ctx - (xhigh 20k/2 + answer 12k), per presets.nix) and
+      # the server itself is authoritative for the effort ladder.
+      // lib.optionalAttrs isDesktop {
+        servers.flashprof-8080 = {
+          baseURL = "http://127.0.0.1:8080/v1";
+          apiKey = false;
+          displayName = "Flash-Next :8080 (profiling)";
+          defaultContext = 262144;
+          defaultOutput = 131072;
+          extraModels = [
+            {
+              id = "Qwen3.8-Flash-Next-Tiered-NoBoost";
+              name = "Flash-Next NoBoost (:8080, profiling)";
+              context = 262144;
+              input = 240144;
+              output = 131072;
+              efforts = [
+                "low"
+                "medium"
+                "high"
+                "xhigh"
+                "max"
+              ];
+              settings.reasoningEffort = "low";
+            }
+          ];
+        };
+      }
       // lib.optionalAttrs (ffmpeg != null) {
         ffmpeg = "${ffmpeg}/bin/ffmpeg";
       };
