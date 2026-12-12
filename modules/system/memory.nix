@@ -56,7 +56,7 @@
   };
 
   boot.kernel.sysctl = {
-    "vm.swappiness" = 10; # the fork's recommendation (150 swapped too eagerly)
+    "vm.swappiness" = 100; # the fork's recommendation (150 swapped too eagerly)
     "vm.page-cluster" = 0;
     "vm.min_free_kbytes" = 1048576; # 1 GiB always free: room for high-order kernel allocations
     "vm.compaction_proactiveness" = 50; # default 20: defragment in the background, not at allocation time
