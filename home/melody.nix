@@ -171,6 +171,8 @@
     antigravity-ide
     claude-code
     wakatime-cli
+    filezilla
+    lftp
 
   ];
 
