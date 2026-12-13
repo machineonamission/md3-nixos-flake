@@ -85,36 +85,37 @@ in
       # hook needs an absolute store path (llama-claw src/read-audio.ts).
       options = {
         matchPackage = "@machine-squared/llama-claw";
-        servers = 
+        servers = {
           llama-claw = {
-          baseURL = "http://localhost:9930/v1";
-          apiKey = "{file:${secrets}/llama-swap-key}";
-        };
-        qwen-profiler = {
-          baseURL = "http://127.0.0.1:8080/v1";
-          apiKey = false;
-          displayName = "Flash-Next :8080 (profiling)";
-          defaultContext = 262144;
-          defaultOutput = 131072;
-          extraModels = [
-            {
-              id = "qwen-profiler";
-              name = "Flash-Next NoBoost (:8080, profiling)";
-              context = 262144;
-              input = 240144;
-              output = 131072;
-              efforts = [
-                "low"
-                "medium"
-                "high"
-                "xhigh"
-                "max"
-              ];
-              tools = true;
-              image = true;
-              settings.reasoningEffort = "low";
-            }
-          ];
+            baseURL = "http://localhost:9930/v1";
+            apiKey = "{file:${secrets}/llama-swap-key}";
+          };
+          qwen-profiler = {
+            baseURL = "http://127.0.0.1:8080/v1";
+            apiKey = false;
+            displayName = "Flash-Next :8080 (profiling)";
+            defaultContext = 262144;
+            defaultOutput = 131072;
+            extraModels = [
+              {
+                id = "qwen-profiler";
+                name = "Flash-Next NoBoost (:8080, profiling)";
+                context = 262144;
+                input = 240144;
+                output = 131072;
+                efforts = [
+                  "low"
+                  "medium"
+                  "high"
+                  "xhigh"
+                  "max"
+                ];
+                tools = true;
+                image = true;
+                settings.reasoningEffort = "low";
+              }
+            ];
+          };
         };
       }
       
