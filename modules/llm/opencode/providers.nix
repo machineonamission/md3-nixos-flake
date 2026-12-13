@@ -39,7 +39,7 @@
   llama-claw = {
     package = "@machine-squared/llama-claw";
     settings = {
-      modelsDiscovery.enabled = true;
+      # modelsDiscovery.enabled = true;
       baseURL = "http://localhost:9930/v1";
       apiKey = "{file:${secrets}/llama-swap-key}";
     };
@@ -47,30 +47,9 @@
   qwen-profiler = {
     package = "@machine-squared/llama-claw";
     settings = {
-      modelsDiscovery.enabled = false;
+      # modelsDiscovery.enabled = true;
       baseURL = "http://localhost:8080/v1";
       displayName = "Flash-Next :8080 (profiling)";
-          defaultContext = 262144;
-          defaultOutput = 131072;
-          extraModels = [
-            {
-              id = "qwen-profiler";
-              name = "Flash-Next NoBoost (:8080, profiling)";
-              context = 262144;
-              input = 240144;
-              output = 131072;
-              efforts = [
-                "low"
-                "medium"
-                "high"
-                "xhigh"
-                "max"
-              ];
-              tools = true;
-              image = true;
-              settings.reasoningEffort = "low";
-            }
-          ];
     };
   };
 }
