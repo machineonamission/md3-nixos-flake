@@ -58,7 +58,7 @@ let
     '';
 
   # Normal mode: the desktop owns the dGPU, and the GPU voice model claims a fixed
-  # ~8 GB (-ngl all, no --fit), so it never loads there: `voice` is CPU-only.
+  # ~9 GB (-ngl all, no --fit), so it never loads there: `jarvis` runs CPU-only.
   selectorTargets =
     targets:
     if config.meldesktop.mode == "normal" then
@@ -170,7 +170,7 @@ in
         settings.capacity.pools.vram = vramMiB;
       };
 
-      # No preload: the GPU voice model loads on demand (the `voice` selector) and
+      # No preload: the GPU voice model loads on demand (the `jarvis` selector) and
       # unloads on its ttl, so nothing sits in VRAM while idle.
     };
   };

@@ -1,7 +1,7 @@
 # llama-swap newer than nixpkgs-unstable (which sits at v268).
 #
 # Needed for the `fit` selector strategy + `capacity` router (v273+), which the
-# HA `voice` selector uses. Drop this file once nixpkgs ships >= that.
+# HA `jarvis` selector uses. Drop this file once nixpkgs ships >= that.
 #
 # Bump: set `version`, then put lib.fakeHash in all three hashes and run
 # `nixos-rebuild build --flake .`; each failure prints the right hash

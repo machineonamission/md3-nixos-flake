@@ -77,6 +77,7 @@ let
         "medium"
         "high"
         "xhigh"
+        "max"
       ];
       # The DEFAULT effort must be accepted by the first (preferred) target, the
       # one `warm` routes to: keep profiles.nix's choice if it is, else that
@@ -84,6 +85,19 @@ let
       # defaults to xhigh instead of an effort the template rejects).
       firstEfforts = effortsOf (lib.head specs);
       effort = if p ? effort && lib.elem p.effort firstEfforts then p.effort else lib.last firstEfforts;
+      # ctx this selector advertises (profiles.nix `ctx`, else the smallest
+      # target's). The prompt room must never exceed it either: a selector whose
+      # targets are 256k but that advertises 128k may only promise 128k-style.
+      ctx = p.ctx or (minOf (s: s.ctx) specs);
+      # The room OpenCode may spend on a prompt before compacting: the smallest
+      # target inputLimit (tiered specs reserve thinking + answer room, presets.nix;
+      # the rest get ctx minus the headroom — the same rule llama-swap/helpers.nix
+      # inputLimitFor applies to plain models), capped by this selector's ctx.
+      # metaFor turns it into meta.llamaswap.input_limit, so a selector's
+      # discovery limits match its targets exactly (llama-claw + DCP read it).
+      inputLimit = lib.min (minOf (
+        s: s.inputLimit or (s.ctx - s.ctx * compactionHeadroomPct / 100)
+      ) specs) (ctx - ctx * compactionHeadroomPct / 100);
     in
     {
       strategy = "warm";
@@ -99,16 +113,16 @@ let
         kind = "profile";
         inherit (p) name;
         inherit efforts effort;
-        # ctx: context window OpenCode advertises. Set per selector in
-        # profiles.nix; falls back to the smallest target's ctx so no target is
-        # ever handed a prompt it can't take.
-        ctx = p.ctx or (minOf (s: s.ctx) specs);
+        # ctx: context window OpenCode advertises (see the ctx binding above;
+        # profiles.nix `ctx` or the smallest target's, so no target is ever
+        # handed a prompt it can't take).
+        inherit ctx inputLimit;
         maxOutput = minOf (s: s.maxOutput) specs;
         reasoningBudget = minOf (s: s.reasoningBudget) specs;
         image = lib.all (s: s.image) specs;
         tools = lib.all (s: s.tools) specs;
         # a selector can only think if every target can (voice targets are
-        # -rea off, so the `voice` selector reports reasoning unsupported);
+        # -rea off, so the `jarvis` selector reports reasoning unsupported);
         # llama-swap/helpers.nix metaFor turns this into reasoning.supported
         # for the selector's /v1/models metadata.
         thinking = lib.all (s: s.thinking or true) specs;

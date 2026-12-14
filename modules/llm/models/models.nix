@@ -20,9 +20,11 @@
   audioModel,
 }:
 let
-  # Shared spec of the two Qwen3.8-Flash-Next-Tiered entries in the vram group
-  # (default + bit-exact). Tuning history lives with it; the entries in vram
-  # only differ in the switches SERVE.md lists under "Settings that change outputs".
+  # Shared spec of the four Qwen3.8-Flash-Next-Tiered-* entries in the vram
+  # group (stock, bit-exact, exact-routing, boosted). Tuning history lives with
+  # it; the entries in vram only differ in the switches SERVE.md lists under
+  # "Settings that change outputs". The bare id belongs to the family selector
+  # (profiles.nix), which routes to whichever build is already warm.
   flashNextTieredArgs = {
     name = "RAMA Qwen3.8-Flash-Next (base args)";
     quant = "rev4_rbf_m48_a8_a1u7x64 (trellis tiers)";
@@ -95,7 +97,7 @@ let
 in
 {
   # CPU-only models (claim no VRAM, so they never evict anything). Only the HA
-  # voice fallback lives here; see the `voice` selector in profiles.nix.
+  # voice fallback lives here; see the `jarvis` selector in profiles.nix.
   cpu = {
     # Picked 2026-11-27 with home-assistant-server/voice/eval.py (the live HA
     # Assist prompt + 50 tools, 15 utterances, first-round tool calls graded):
@@ -114,7 +116,7 @@ in
 
   # Models on the RTX 5070 Ti (CUDA0). Coders claim the whole card: one at a time.
   vram = {
-    # HA voice on the RTX while no coder holds it: first target of the `voice`
+    # HA voice on the RTX while no coder holds it: first target of the `jarvis`
     # selector, loaded on demand (cold start ~4 s load + ~2.5 s prefill from the
     # local HF cache), unloaded after 600 s idle, evicted by any coder.
     # Picked 2026-11-27 with home-assistant-server/voice/bench.py (3 reps, prompt
@@ -131,7 +133,7 @@ in
       name = "Gemma 4 12B GPU (HA voice)";
       hf = "unsloth/gemma-4-12b-it-GGUF:Q4_K_M";
       device = "cuda";
-      vramMiB = 8200; # measured 7920 MiB at 16k ctx
+      vramMiB = 9200; # measured 7920 MiB at 16k ctx; KV roughly doubles at 32k
       ttl = 600;
     };
 
@@ -363,10 +365,12 @@ in
       }
     );
 
-    "Qwen3.8-Flash-Next-Tiered" = tieredModel (
+    # The old bare `Qwen3.8-Flash-Next-Tiered`: the boost env is just another
+    # routing variant, so it lost the bare id to the family selector.
+    "Qwen3.8-Flash-Next-Tiered-Boost" = tieredModel (
       flashNextTieredArgs
       // {
-        name = "RAMA Qwen3.8-Flash-Next";
+        name = "RAMA Qwen3.8-Flash-Next (boosted routing)";
         env = flashNextTieredArgs.env // {
           MOE_DYN_BOOST = "1.25";
           MOE_DYN_BOOST_THINK = "1.1";

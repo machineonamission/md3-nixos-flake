@@ -390,7 +390,7 @@ let
   # Qwen3.5-0.8B draft model was slower (≈0% acceptance), no MTP head in the GGUF.
   #
   # device = "cuda": the same model fully on the RTX, for when no coder holds it
-  # (loads on demand through the `voice` selector; any coder evicts it via the
+  # (loads on demand through the `jarvis` selector; any coder evicts it via the
   # capacity router, and the mode's globalTTL unloads it when left alone).
   # -rea off on BOTH: HA sends enable_thinking=true + reasoning_effort=low so that a
   # warm coder (Tiel is reasoning-mandatory and stops calling tools without it)

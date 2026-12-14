@@ -501,12 +501,12 @@ let
         ;
     };
 
-  # Home Assistant voice model (the `voice` selector in profiles.nix), thinking off.
+  # Home Assistant voice model (the `jarvis` selector in profiles.nix), thinking off.
   # A voice turn is 2-3 short tool rounds, so generation speed is what you wait on.
   #   hf      — "repo:QUANT" (llama-server -hf syntax)
   #   device  — "cpu" (taskset-pinned to the P-cores) or "cuda" (all on the RTX)
   #   vramMiB — what a cuda model claims of llama-swap's `vram` capacity pool
-  #             (measured: Qwen3.5-4B Q4_K_M at 16k ctx = 3518 MiB)
+  #             (measured: gemma-4-12b Q4_K_M at 32k ctx ≈ 9.2 GiB)
   #   ttl     — llama-swap idle unload, seconds (-1 = inherit llama-swap's
   #             globalTTL, set per mode in modes/specialisations.nix; 0 = never).
   #             The CPU model pins a short one because it MUST unload eventually:
@@ -515,6 +515,10 @@ let
   #             the mode's globalTTL (and the capacity router evicts it for a
   #             coder long before that anyway).
   #   cpus    — taskset CPU list (0-15 = the 8 P-cores incl. HT siblings on the 14700K)
+  #   ctx     — 32768: sized for mcp_assist's worst-case prompt (technical
+  #             prompt + full entity index + 10-turn history overflowed 16384;
+  #             "ctx too short", 2026-12). KV is cheap: measured 512 MiB at 16k
+  #             on the CPU 4B (n_head_kv=4), so ~1 GiB here.
   voiceModel =
     {
       name,
@@ -522,7 +526,7 @@ let
       device ? "cpu",
       vramMiB ? 3600,
       ttl ? (if device == "cpu" then 600 else -1),
-      ctx ? 16384,
+      ctx ? 32768,
       cpus ? "0-15",
       threads ? 8,
       batchThreads ? 16,

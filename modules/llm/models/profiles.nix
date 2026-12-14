@@ -105,11 +105,31 @@
     prefer = [ "Qwen3.5-2B" ];
   };
 
-  # Home Assistant voice ("hey jarvis"). HA sends model "voice" (with
-  # enable_thinking + reasoning_effort=low; the two dedicated voice models run
-  # -rea off and ignore it — the tiered one does think, capped at 1000 tok/turn
-  # by serve.sh's MOE_EFFORT_BUDGETS low, which the warm path accepts).
-  # Rule: voice NEVER evicts a coder (no_evict) and never cold-starts one.
+  # The q38fn tiered family under the id OpenCode always used. Warm: a request
+  # rides whichever build is already loaded (they're interchangeable — same
+  # weights, serve.sh window and inputLimit; only the expert-routing env
+  # differs); cold, it starts the exact-routing build the OpenCode default
+  # pins. Because every target is a tiered spec, metaFor derives this
+  # selector's discovery metadata from the real tiered numbers (ctx 262144,
+  # input_limit 240144, efforts incl. max) instead of a generic ctx-minus-
+  # headroom guess — the whole point of the selector existing (models/default.nix).
+  "Qwen3.8-Flash-Next-Tiered" = {
+    name = "RAMA Qwen3.8-Flash-Next";
+    description = "Flash-Next tiered family — rides the warm build, cold-starts Exact Routing";
+    effort = "medium";
+    match = [
+      "qwen3.8-flash"
+      "tiered"
+    ];
+    prefer = [ "Qwen3.8-Flash-Next-Tiered-NoBoost" ];
+  };
+
+  # Home Assistant voice ("hey jarvis"). HA sends model "jarvis" (mcp_assist's
+  # model_name option, with enable_thinking + reasoning_effort=low; the two
+  # dedicated voice models run -rea off and ignore it — the tiered riders do
+  # think, capped at 1000 tok/turn by serve.sh's MOE_EFFORT_BUDGETS low, which
+  # the fit path accepts).
+  # Rule: jarvis NEVER evicts a coder (no_evict) and never cold-starts one.
   #
   # `fit` (needs the capacity router, llama-swap/default.nix) asks the router what
   # each target would unload and picks the cheapest: lowest summed evict_cost,
@@ -121,28 +141,38 @@
   #                                              the CPU model (~2-5 s turns)
   # The catch: once the CPU model is loaded it wins every tie (ready beats cold),
   # so after a coder unloads, voice stays on the CPU until the CPU model's ttl
-  # (presets.nix voiceModel, 600 s idle) unloads it. Its cold start re-prefills
-  # HA's ~9k-token prompt: ~55-65 s for the first turn.
+  # (presets.nix voiceModel, 600 s idle) unloads it.
   #
-  # Last target: the RAMA tiered coder, WARM-ONLY. It claims the whole VRAM pool,
-  # so while any coder is loading/loaded it can never win (evicting = not allowed),
-  # and on cold ties the voice models come first by target order. But if it is
-  # already ready — an OpenCode session in flight — ready beats cold and voice
-  # rides the big model for free. Caveat: it runs -np 1, so a voice turn queues
-  # behind the in-flight generation; the CPU model only wins that race when the
-  # tiered one is still starting (evict cost ties, target order decides... only
-  # if the tiered one is not ready yet, which fit prefers last anyway).
-  voice = {
+  # ctx 32768: mcp_assist ships the system prompt + 4.3k-char technical prompt
+  # + a full entity index + tool schemas + 10-turn history — the 16k window
+  # overflowed on big indexes ("ctx too short"). HA's max_tokens 32000 is
+  # harmless: llama.cpp clamps it to the room left (measured: 40000 accepted).
+  #
+  # Last four targets: the RAMA tiered family, WARM-ONLY riders. They must be
+  # listed by id — llama-swap forbids selector chaining (a selector's targets
+  # "cannot be other selectors", internal/config/selectors.go) — so the family
+  # selector above cannot be one target here. They claim the whole VRAM pool,
+  # so while any coder is loading/loaded they can never win (evicting = not
+  # allowed), and on cold ties the voice models come first by target order. But
+  # if one is already ready — an OpenCode session in flight — ready beats cold
+  # and voice rides the big model for free. Caveat: they run -np 1, so a voice
+  # turn queues behind the in-flight generation; the CPU model only wins that
+  # race when the tiered one is still starting (fit prefers starting/cold last
+  # anyway).
+  jarvis = {
     name = "HA Voice Assistant (Jarvis)";
-    description = "HA voice: GPU voice model when no coder holds the RTX, else CPU model (warm tiered coder rides free)";
-    ctx = 16384;
+    description = "HA voice: GPU voice model when no coder holds the RTX, else CPU model (warm tiered coders ride free)";
+    ctx = 32768;
     effort = "low";
     strategy = "fit";
     settings.no_evict = true;
     targets = [
       "voice-gpu-gemma-4-12b"
       "voice-Qwen3.5-4B"
-      "Qwen3.8-Flash-Next-Tiered"
+      "Qwen3.8-Flash-Next-Tiered-NoBoost"
+      "Qwen3.8-Flash-Next-Tiered-Boost"
+      "Qwen3.8-Flash-Next-Tiered-Exact"
+      "Qwen3.8-Flash-Next-Tiered-Base"
     ];
   };
 }

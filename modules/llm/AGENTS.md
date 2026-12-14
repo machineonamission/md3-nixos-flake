@@ -30,7 +30,7 @@ The main coder is `Qwen3.8-Flash-Next-Tiered`: a llama.cpp fork run through
 its own `serve.sh`. Tune it per model in models.nix with `env` (MOE_* vars),
 `args` (extra flags), `cpus`. It needs `-np 1` (one sequence).
 
-`voice` is the Home Assistant selector. It must never load or evict a coder.
+`jarvis` is the Home Assistant selector. It must never load or evict a coder.
 
 Check what a profile resolves to:
 `nix eval .#nixosConfigurations.MelDesktop3.config.specialisation.saver.configuration.services.llama-swap.settings.selectors.<id>.targets`
