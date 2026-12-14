@@ -9,9 +9,9 @@
 #
 # The llama-swap provider comes from the published `@machine-squared/llama-claw`
 # npm plugin (settings.nix): live discovery, provider auto-creation, catalog
-# metadata via the server's `meta.llamaswap` block, read-audio interception.
-# The old opencode-llama v1 flake input was retired 2026-12-11 (no model list
-# is baked into opencode.json anywhere; providers.nix keeps llama-swap out).
+# metadata via the server's `meta.llamaswap` block, read-audio interception —
+# no model list is baked into opencode.json anywhere (providers.nix keeps
+# llama-swap out).
 #
 # Everything in ~/.config/opencode that matters is generated here:
 #   opencode.json  — programs.opencode.settings, schema-validated at build time
@@ -40,7 +40,6 @@ let
   cfg = config.m2.opencode;
   home = config.home.homeDirectory;
   secrets = "${home}/.config/opencode/secrets";
-  catalog = import ../models { inherit lib; };
 in
 {
   options.m2.opencode = {
@@ -139,7 +138,7 @@ in
     # DCP plugin config. force: replaces any old hand-written dcp.jsonc.
     xdg.configFile."opencode/dcp.jsonc" = {
       force = true;
-      text = builtins.toJSON (import ./dcp.nix { inherit lib catalog; });
+      text = builtins.toJSON (import ./dcp.nix { inherit lib; });
     };
   };
 }

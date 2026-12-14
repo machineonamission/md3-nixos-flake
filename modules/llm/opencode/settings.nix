@@ -77,7 +77,6 @@ in
   # `servers.<id>` below, maps caps/limits from the server's `meta.llamaswap`
   # block (NixOS-side source: modules/llm/llama-swap/helpers.nix `metaFor`),
   # and its read-audio hook transcodes media Reads for audio-capable models.
-  # Replaces the retired opencode-llama (v1) plugin + its llama-plugin.nix.
   ++ [
     {
       package = "@machine-squared/llama-claw@latest";
@@ -118,7 +117,7 @@ in
           };
         };
       }
-      
+
       # Profiling runs (~/flashprof-kit/run.sh) stop llama-swap and bind the
       # fork's serve.sh to :8080 directly. This llama-claw server targets that
       # server; the model is a synthesized extraModels entry because plain
@@ -128,7 +127,7 @@ in
       # prompt room = ctx - (xhigh 20k/2 + answer 12k), per presets.nix) and
       # the server itself is authoritative for the effort ladder.
       # // lib.optionalAttrs isDesktop {
-        
+
       // lib.optionalAttrs (ffmpeg != null) {
         ffmpeg = "${ffmpeg}/bin/ffmpeg";
       };

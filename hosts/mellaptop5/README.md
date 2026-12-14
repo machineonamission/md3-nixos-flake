@@ -65,8 +65,8 @@ sudo nixos-rebuild switch --flake .#MelLaptop5
 - Windows interop works out of the box (`cmd.exe` from the shell).
 - OpenCode on this host: same generated `~/.config/opencode` as the desktop and
   tablet (`m2.opencode.host = "wsl"`), same upstream build + M² git-identity
-  wrapper (`modules/llm/opencode/package.nix`), and the **same
-  opencode-llama plugin**: live llama-swap discovery against the public
+  wrapper (`modules/llm/opencode/package.nix`), and the **same npm
+  llama-claw plugin**: live llama-swap discovery against the public
   endpoint, no LAN IPs anywhere.
 - The Windows OpenCode desktop's "Add WSL server" connector detects the CLI at
   exactly ONE path (`$HOME/.opencode/bin/opencode`, no PATH lookup), so

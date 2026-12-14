@@ -58,7 +58,5 @@ in
   home-manager.users.melody = {
     imports = [ ./hm-module.nix ];
     m2.opencode.package = opencode;
-    # deprecaterd by llama-claw
-    # m2.opencode.llamaPlugin = inputs.opencode-llama;
   };
 }

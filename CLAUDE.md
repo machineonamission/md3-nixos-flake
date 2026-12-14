@@ -58,24 +58,16 @@ modules/                one concern per file; the file name says what's in it.
                         hm-module.nix = the SHARED home-manager module (desktop +
                         tablet build opencode.json from it; m2.opencode.host picks
                         the flavor, m2.opencode.package the CLI): settings.nix,
-                        providers.nix (models from models/), permissions.nix,
-                        dcp.nix, llama-plugin.nix (plugin options, see below),
-                        default.nix (desktop NixOS wiring + the packages
-                        from flake input `opencode`, with workarounds), serve.nix
-                        (`opencode serve --service` user unit, every mode).
-                        Desktop only: the llama-swap provider is registered at
-                        runtime by the `opencode-llama` plugin (flake input
-                        `opencode-llama`, hm option m2.opencode.llamaPlugin) —
-                        live discovery (/v1/models + /props of LOADED models
-                        only, never triggers a swap), every catalog id from
-                        modules/llm/models passed as extraModels so Nix stays
-                        authoritative (limits, effort ladders, tools/image,
-                        default effort; profiles get ctx there since swap serves
-                        none). providers.nix keeps the hand-written llama-swap
-                        block only when the option is null (tablet). Model ids
-                        and #variant refs are identical either way. The plugin
-                        loads straight from the store path (Bun runs
-                        src/index.ts; no node_modules needed).
+                        providers.nix (everything except llama-swap),
+                        permissions.nix, dcp.nix, default.nix (desktop NixOS
+                        wiring + the packages from flake input `opencode`, with
+                        workarounds), serve.nix (`opencode serve --service` user
+                        unit, every mode). The llama-swap provider itself comes
+                        from the npm `@machine-squared/llama-claw` plugin
+                        (settings.nix): live discovery + provider
+                        auto-creation, caps/limits from the server's
+                        meta.llamaswap block (helpers.nix metaFor). Nothing
+                        model-list-shaped lives in the Nix config anymore.
 home/                   home-manager (melody.nix, spotify.nix)
 docs/                   reference: llama-server --help, llama-swap example config,
                         repo-structure.md (annotated map of every file),
@@ -301,11 +293,10 @@ the global AGENTS.md and M2-GIT-GITHUB.md come from modules/llm/opencode/global/
 is AGENTS.global.md so OpenCode doesn't treat it as that directory's AGENTS.md), plus a README
 saying so. The private machineonamission/opencode repo that used to hold them is retired
 (the desktop clone no longer tracks them; the tablet's pull timer is gone from tablet-home).
-The llama-swap provider on the desktop comes from the `opencode-llama` plugin
-(flake input `opencode-llama` = git+file of ~/Projects/opencode-llama, since the
-repo is private and nix has no token: it tracks the local committed HEAD).
-Bump: commit + push in ~/Projects/opencode-llama, then `nix flake update
-opencode-llama`. Tablet is unaffected (m2.opencode.llamaPlugin null).
+The llama-swap provider comes from the npm `@machine-squared/llama-claw`
+plugin (settings.nix), on every machine: live discovery, provider
+auto-creation, and limits/efforts read from the server's meta.llamaswap
+metadata (modules/llm/llama-swap/helpers.nix metaFor) — nothing to bump.
 
 Context limits: DCP is the context manager; OpenCode's native compaction is the LAST RESORT.
 `compaction.buffer = 0`, so OpenCode compacts exactly at a model's `limit.input`

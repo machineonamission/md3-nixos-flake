@@ -24,12 +24,12 @@ Then in `homeConfigurations."melody@tablet"`:
 imports = [ inputs.m2.homeManagerModules.opencode ];  # replaces the path import of hm-module.nix
 m2.opencode = {
   host = "tablet";
-  # NEW: the tablet now runs the opencode-llama plugin too (public repo, so the
-  # tablet flake can fetch it; the model list is discovered from
-  # https://llama-swap.melhome.me — nothing hardcoded in opencode.json):
-  llamaPlugin = inputs.opencode-llama;   # add input:
-};                                          # github:Machine-Squared/opencode-llama?ref=main (flake = false)
+};
 ```
+
+(The llama-swap provider needs no flake input and no per-machine config: the
+npm `@machine-squared/llama-claw` plugin in settings.nix discovers the models
+live from the server — nothing hardcoded in opencode.json.)
 
 `m2.opencode.package`: stay on nixpkgs' opencode on the tablet (aarch64 —
 upstream's flake builds are x86_64-focused and the tablet's opencode is only a

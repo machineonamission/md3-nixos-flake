@@ -13,10 +13,9 @@ They are read-only store symlinks: edit these Nix files and rebuild, never the o
   directory's AGENTS.md).
 - `settings.nix`: the whole opencode.json.
 - `providers.nix`: providers other than llama-swap — that one is registered at
-  runtime by the `opencode-llama` plugin, no model list in git. `permissions.nix`: agents and rules.
+  runtime by the npm `@machine-squared/llama-claw` plugin, no model list in
+  git. `permissions.nix`: agents and rules.
 - `dcp.nix`: the DCP plugin. DCP manages context; native compaction is the last resort.
-- `llama-plugin.nix`: options for the `opencode-llama` plugin (desktop), which
-  registers the llama-swap provider at runtime.
 - `package.nix`: the opencode CLI + desktop app builds from the `opencode`
   flake input (plain function, not a module). Shared by `default.nix` (desktop)
   and `hosts/mellaptop5/` (laptop, CLI only): same version + same M² identity wrapper.
