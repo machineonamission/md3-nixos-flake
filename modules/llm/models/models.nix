@@ -383,12 +383,19 @@ in
     # Kept OUT of the Qwen3.8-Flash-Next-Tiered family selector on purpose
     # (no "qwen3.8-flash" tag): the family rides any warm build because those
     # four differ only in expert-routing env, while the adapter changes what
-    # the model says. Reach it by its own id.
+    # the model says. Reach it by its own id. Routing env mirrors
+    # Tiered-NoBoost (exact routing, no cache-preferred boost).
     "Qwen3.8-Flash-Next-Tiered-Abliterated" = tieredModel (
       flashNextTieredArgs
       // {
         name = "RAMA Qwen3.8-Flash-Next (abliterated)";
         tags = [ "abliterated" ];
+        env = flashNextTieredArgs.env // {
+          MOE_DYN_BOOST = "1";
+          MOE_DYN_BOOST_THINK = "1";
+          MOE_PREFILL_K = "0";
+          MOE_HOT_BOOST_PREFILL = "1";
+        };
         files = flashNextTieredArgs.files // {
           "abliteration-lora.gguf" = "/var/lib/llm-models/flash-next/abliteration-lora.gguf";
         };
