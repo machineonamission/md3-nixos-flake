@@ -126,9 +126,10 @@ in
       # must send this key (Bearer / x-api-key). Resolved from the
       # LLAMA_SWAP_KEY env var at config load (EnvironmentFile from agenix,
       # modules/system/secrets.nix); unset = service refuses to start.
-
-      # temp till llama swap plugins are normal
-      # apiKeys = [ "\${env.LLAMA_SWAP_KEY}" ];
+      # Auth-exempt by design (llama-swap v280, internal/server/server.go):
+      # GET /health and /wol-health — what HA's binary_sensor.llama_swap_voice
+      # polls — plus the UI's install-prompt assets. Everything else 401s.
+      apiKeys = [ "\${env.LLAMA_SWAP_KEY}" ];
 
       models = lib.mapAttrs (id: s: llama.entry (s // { inherit id; }) // routing s) catalog.models;
       selectors = lib.mapAttrs (
