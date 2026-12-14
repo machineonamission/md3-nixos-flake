@@ -50,12 +50,17 @@
     # update llama-cpp-ruby`, so "latest commit" without losing reproducibility.
     # Built the same way as `llama-cpp`, installed as ruby-llama-* so it
     # coexists (modules/llm/llama-swap/helpers.nix).
-    # PRIVATE repo (Melody's account is a collaborator): every machine needs a
-    # CLASSIC PAT with `repo` scope in ~/.netrc (and /root/.netrc for rebuilds).
-    # Fine-grained PATs do NOT work here: they cannot reach repos owned by
-    # someone else, only repos of the token's resource owner. See README.md.
+    # PRIVATE repo: every machine needs a CLASSIC PAT with `repo` scope in
+    # ~/.netrc (and /root/.netrc for rebuilds). Fine-grained PATs do NOT work
+    # for repos owned by someone else, only repos of the token's owner. See README.md.
+    # TEMPORARILY pointed at Melody's fork (kept in sync by fast-forward pushes)
+    # for the abliteration-LoRA commit that ruriww has not merged yet (Ruby is
+    # away). Before the next `nix flake update llama-cpp-ruby`, fetch ruriww's
+    # main into the fork's main, or this silently pins a fork-only tree.
+    # Switch back (once merged upstream) by swapping the two url lines:
+    # llama-cpp-ruby = { url = "github:ruriww/llama.cpp?ref=main"; flake = false; };
     llama-cpp-ruby = {
-      url = "github:ruriww/llama.cpp?ref=main";
+      url = "github:machineonamission/llama.cpp?ref=main";
       flake = false;
     };
     # depreecated by llama-claw which is served from npm

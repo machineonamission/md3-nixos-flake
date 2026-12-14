@@ -76,15 +76,15 @@
     "llama-cpp-ruby": {
       "flake": false,
       "locked": {
-        "lastModified": 1797109493,
-        "narHash": "sha256-u75yvUEdGMQ63PNdiU2PLDzUjOqgr/ObUfyjfOci34o=",
-        "owner": "ruriww",
+        "lastModified": 1797158626,
+        "narHash": "sha256-WXuyikm69tv6qeRXBq15ASMLdjAmWa4kgIb/FHJ4Q0U=",
+        "owner": "machineonamission",
         "repo": "llama.cpp",
-        "rev": "fdbbb8e16155cf1999870439c6740e4d3e2110ca",
+        "rev": "8bb2c7234475e087f54b6a44b22f1fcd5164f10d",
         "type": "github"
       },
       "original": {
-        "owner": "ruriww",
+        "owner": "machineonamission",
         "ref": "main",
         "repo": "llama.cpp",
         "type": "github"

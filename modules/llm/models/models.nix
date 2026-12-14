@@ -84,6 +84,12 @@ let
       # the HF fetch that used to be here is a store duplicate now; same bytes
       # (unsloth/Qwen3.8-Flash-Next-GGUF, sha256 H3t/C5hM...), copied out 2026-12-09.
       "mmproj-F16.gguf" = "/var/lib/llm-models/flash-next/mmproj-F16.gguf";
+      # NVIDIA's abliteration adapter: serve.sh applies it with --lora when the
+      # file is there (fork SERVE.md "Abliteration"). 2.3 MB rank-1 LoRA over the
+      # attention/linear-attention outputs and the shared experts' down
+      # projections only; a dangling symlink here simply turns it off.
+      # mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF, sha256 1d901a08...
+      "abliteration-lora.gguf" = "/var/lib/llm-models/flash-next/abliteration-lora.gguf";
     };
   };
 in
