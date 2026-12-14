@@ -33,7 +33,7 @@ let
     inherit lib pkgs-llama strata-pkgs;
     inherit (catalog) compactionHeadroomPct;
     llama-cpp-src = inputs.llama-cpp;
-    llama-cpp-ruby-src = inputs.llama-cpp-ruby;
+    rama-src = inputs.rama;
     inherit (config.meldesktop.llm) fitTarget titleDevice; # per-mode --fit headroom / title device
   };
   cfg = config.services.llama-swap;
@@ -102,13 +102,13 @@ let
 in
 {
   # The same CUDA+Vulkan build llama-swap runs (llama-server, llama-cli, ...),
-  # plus the ruriww fork as ruby-llama-server, ruby-llama-cli, ... and each
-  # tiered model's launcher as ruby-serve-<id> (helpers.nix), and the Strata
+  # plus the ruriww fork as rama-server, rama-cli, ... and each
+  # tiered model's launcher as rama-serve-<id> (helpers.nix), and the Strata
   # engine + its server launcher as strata-serve-<id> (handy for
   # `strata-serve-<id> --port 8137` debugging outside llama-swap).
   environment.systemPackages = [
     llama.llama-cpp
-    llama.llama-cpp-ruby
+    llama.llama-cpp-rama
     strata-pkgs.cli # `strata` on PATH = the terminal CLI (the engine is execed by store path)
     cfg.package
   ]

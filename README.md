@@ -29,7 +29,7 @@ both paths. Full flow in the header of `secrets.nix`.
 
 ## Private flake inputs — the netrc token
 
-`llama-cpp-ruby` = `github:ruriww/llama.cpp` (private; Melody's account is a
+`rama` = `github:ruriww/llama.cpp` (private; Melody's account is a
 collaborator) and, in the future, any private input, must be fetchable by nix
 on EVERY machine — flakes fetch all inputs regardless of what you build.
 

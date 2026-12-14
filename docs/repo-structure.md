@@ -7,7 +7,7 @@ Keep in sync when files are added/removed. See `../AGENTS.md` (short) and `../CL
 NIXOS/
 │
 ├── flake.nix                    inputs: nixpkgs-unstable, home-manager, nix-flatpak,
-│                                llama-cpp (ggml master, non-flake src), llama-cpp-ruby
+│                                llama-cpp (ggml master, non-flake src), rama
 │                                (local ruriww fork checkout). Injects pkgs-llama
 │                                (separate CUDA 12.0 package set) via specialArgs.
 ├── configuration.nix            entry point: imports hardware-config + ./modules,
@@ -146,8 +146,8 @@ NIXOS/
         │   │                      /var/lib/llm-models tmpfiles dir. Build-time
         │   │                      `llama-swap -validate` schema check.
         │   ├── helpers.nix      llama.cpp builds: unified CUDA+Vulkan+ALL_CPU_VARIANTS
-        │   │                      (upstream .devops/nix scope) + fork as ruby-llama-*;
-        │   │                      ruby-serve-<id> wrappers around the fork's serve.sh;
+        │   │                      (upstream .devops/nix scope) + fork as rama-*;
+        │   │                      rama-serve-<id> wrappers around the fork's serve.sh;
         │   │                      spec→entry per kind (coder/title/voice/tiered/strata) —
         │   │                      all the llama-server flags (-fit, -fitt, mtpFlags, taskset…)
         │   ├── package.nix        llama-swap v277 override (need fit/capacity ≥v273;

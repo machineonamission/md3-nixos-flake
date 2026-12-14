@@ -124,7 +124,7 @@
   # (presets.nix voiceModel, 600 s idle) unloads it. Its cold start re-prefills
   # HA's ~9k-token prompt: ~55-65 s for the first turn.
   #
-  # Last target: the RUBY TIERED coder, WARM-ONLY. It claims the whole VRAM pool,
+  # Last target: the RAMA tiered coder, WARM-ONLY. It claims the whole VRAM pool,
   # so while any coder is loading/loaded it can never win (evicting = not allowed),
   # and on cold ties the voice models come first by target order. But if it is
   # already ready — an OpenCode session in flight — ready beats cold and voice

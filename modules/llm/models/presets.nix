@@ -8,8 +8,8 @@
 #   model      — a main coder on the RTX (CUDA0), full APEX-I-NanoPlus flag set
 #   valV3      — `model` preset for the Qwen3.8-27B VAL-APEX-I-NanoPlus-V3 family
 #   flashNext  — `model` preset for the Qwen3.8-Flash-Coder / Flash-Next MoE slices
-#                (on the ruriww fork's binary, ruby = true)
-#   tieredModel — a model served by the ruriww fork's serve.sh (ruby-llama-serve)
+#                (on the ruriww fork's binary, rama = true)
+#   tieredModel — a model served by the ruriww fork's serve.sh (rama-serve-<id>)
 #   titleModel — a tiny title-generation model; iGPU when idle, CPU when the
 #                desktop owns it (meldesktop.llm.titleDevice, modes/specialisations.nix)
 #   audioModel — a native audio-input (omni / audio-LM) model on the RTX
@@ -54,7 +54,7 @@ let
   #   tags          — free-form labels profiles.nix matches on (family, "unsafe",
   #                   "moe"/"dense", ...). default.nix adds the derivable ones.
   #   extra         — raw llama-server flags appended at the end
-  #   ruby          — serve with the ruriww fork's binary (ruby-llama-server)
+  #   rama          — serve with the ruriww fork's binary (rama-server)
   #                   instead of upstream llama.cpp: same llama-server flag set,
   #                   but the fork's QSA/DeltaNet/MoE model-graph optimizations
   #                   apply (architecture-gated, Qwen4Exp = the Flash family).
@@ -73,7 +73,7 @@ let
       fitt ? null,
       kvq ? "q8_0",
       np ? 1,
-      ruby ? false,
+      rama ? false,
       quant ? "APEX-I-NanoPlus",
       offloadMMProj ? false,
       effort ? "medium",
@@ -103,7 +103,7 @@ let
         fitt
         kvq
         np
-        ruby
+        rama
         quant
         offloadMMProj
         effort
@@ -296,7 +296,7 @@ let
       # overrides this.
       env = {
         MOE_DYN_VK = 3;
-        MOE_POOL_PIN_MB = 8192*2;
+        MOE_POOL_PIN_MB = 8192 * 2;
       }
       // env;
     };

@@ -73,7 +73,7 @@
         "type": "github"
       }
     },
-    "llama-cpp-ruby": {
+    "rama": {
       "flake": false,
       "locked": {
         "lastModified": 1797158626,
@@ -183,7 +183,7 @@
         "agenix": "agenix",
         "home-manager": "home-manager",
         "llama-cpp": "llama-cpp",
-        "llama-cpp-ruby": "llama-cpp-ruby",
+        "rama": "rama",
         "nixos-flatpak": "nixos-flatpak",
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": [

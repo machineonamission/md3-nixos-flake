@@ -222,7 +222,7 @@ shows the models too).
 ## Strata backend (Qwen3.8-Flash-Next-Strata)
 
 Strata (github.com/Niko1221/Strata, MIT) is a second RAM/SSD-tiered Qwen3.8-Flash-Next
-runtime — same model family the ruby fork serves, different engine. Added 2026-12-04 as
+runtime — same model family the rama fork serves, different engine. Added 2026-12-04 as
 `kind = "strata"` in the model list; flake input `strata` pins v0.2.27 (source-only,
 flake=false — upstream ships no Nix package, only a devShell).
 

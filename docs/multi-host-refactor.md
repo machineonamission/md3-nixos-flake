@@ -38,7 +38,7 @@ secrets/                 # *.age ciphertext (see §2)
 ### Portability fixes required for the nested `wsl/` flake to die
 Flake inputs are fetched eagerly on every machine, so every root input must
 be fetchable everywhere:
-- `llama-cpp-ruby`: `git+file:~/Projects/ruby-llamacppfork` →
+- `llama-cpp-ruby` (now `rama`): `git+file:~/Projects/ruby-llamacppfork` →
   `github:ruriww/llama.cpp?ref=main` (public; nix-compat merged upstream).
   The llama.cpp source tree is all `helpers.nix` needs.
 - `opencode-llama`: private `github:machineonamission/opencode-llama` —

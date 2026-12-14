@@ -2,12 +2,12 @@
 #
 #   entry     — spec -> { name; cmd; checkEndpoint; capabilities; metadata; ... }
 #   llama-cpp — the unified CUDA + Vulkan build every entry runs
-#   llama-cpp-ruby — the ruriww fork (CUDA only), binaries renamed ruby-llama-*
+#   llama-cpp-rama — the ruriww fork "rama" (CUDA only), binaries renamed rama-*
 {
   lib,
   pkgs-llama,
   llama-cpp-src, # flake input `llama-cpp` (master, flake = false)
-  llama-cpp-ruby-src, # flake input `llama-cpp-ruby` (local fork checkout, flake = false)
+  rama-src, # flake input `rama` (the ruriww fork, flake = false)
   strata-pkgs, # modules/llm/strata — Strata engine/python packaging + launchers (this file keeps only the entry kind)
   fitTarget, # meldesktop.llm.fitTarget: the mode's --fit headroom (MiB); a spec's `fitt` overrides
   titleDevice, # meldesktop.llm.titleDevice: "Vulkan0" (iGPU idle) or "cpu" (desktop owns the iGPU: saver/igpu)
@@ -59,9 +59,9 @@ let
   # backend linked in, built for the i7-14700K (Raptor Lake: AVX2 + AVX-VNNI, no
   # AVX-512). All listed explicitly: in the Nix sandbox (SOURCE_DATE_EPOCH set)
   # ggml turns its default ISA flags off.
-  # Only its llama-* executables are exposed, renamed ruby-llama-*, so it sits
-  # next to `llama-cpp` in systemPackages without colliding.
-  llama-cpp-ruby-unwrapped = build llama-cpp-ruby-src { useCuda = true; } (
+  # Only its llama-* executables are exposed, renamed rama-* (llama-server →
+  # rama-server), so it sits next to `llama-cpp` in systemPackages without colliding.
+  llama-cpp-rama-unwrapped = build rama-src { useCuda = true; } (
     map (isa: lib.cmakeBool "GGML_${isa}" true) [
       "SSE42"
       "AVX"
@@ -72,19 +72,19 @@ let
       "AVX_VNNI"
     ]
   );
-  llama-cpp-ruby =
-    pkgs-llama.runCommand "llama-cpp-ruby-${llama-cpp-ruby-unwrapped.version}"
+  llama-cpp-rama =
+    pkgs-llama.runCommand "llama-cpp-rama-${llama-cpp-rama-unwrapped.version}"
       {
-        passthru.unwrapped = llama-cpp-ruby-unwrapped;
-        meta.mainProgram = "ruby-llama-server";
+        passthru.unwrapped = llama-cpp-rama-unwrapped;
+        meta.mainProgram = "rama-server";
       }
       ''
         mkdir -p $out/bin
-        for f in ${llama-cpp-ruby-unwrapped}/bin/llama-*; do
+        for f in ${llama-cpp-rama-unwrapped}/bin/llama-*; do
           [ -x "$f" ] && [ ! -d "$f" ] || continue
-          ln -s "$f" "$out/bin/ruby-$(basename "$f")"
+          n=$(basename "$f"); ln -s "$f" "$out/bin/rama-''${n#llama-}"
         done
-        test -e $out/bin/ruby-llama-server
+        test -e $out/bin/rama-server
       '';
 
   # A model file source (models.nix `files`) -> a path llama-server can open:
@@ -116,10 +116,10 @@ let
   tieredServe =
     id: s:
     let
-      fork = "${llama-cpp-ruby-src}/launch/${s.forkDir}";
+      fork = "${rama-src}/launch/${s.forkDir}";
     in
-    pkgs-llama.runCommand "ruby-serve-${id}" { meta.mainProgram = "ruby-serve-${id}"; } ''
-      share=$out/share/ruby-serve
+    pkgs-llama.runCommand "rama-serve-${id}" { meta.mainProgram = "rama-serve-${id}"; } ''
+      share=$out/share/rama-serve
       mkdir -p $share/models $share/launch/${s.forkDir} $out/bin
       install -m755 ${fork}/serve.sh $share/launch/${s.forkDir}/serve.sh
       ln -s ${fork}/chat_template.jinja $share/launch/${s.forkDir}/chat_template.jinja
@@ -137,12 +137,12 @@ let
       ${lib.concatStrings (
         lib.mapAttrsToList (name: src: "ln -s ${fileOf src} $share/models/${name}\n") s.files
       )}
-      cat > $out/bin/ruby-serve-${id} <<EOF
+      cat > $out/bin/rama-serve-${id} <<EOF
       #!${pkgs-llama.runtimeShell}
-      export LLAMA_SERVER="\''${LLAMA_SERVER:-${llama-cpp-ruby-unwrapped}/bin/llama-server}"
+      export LLAMA_SERVER="\''${LLAMA_SERVER:-${llama-cpp-rama-unwrapped}/bin/llama-server}"
       exec $share/launch/${s.forkDir}/serve.sh "\$@"
       EOF
-      chmod +x $out/bin/ruby-serve-${id}
+      chmod +x $out/bin/rama-serve-${id}
     '';
   # withHf: llama-server behind a launcher that does two things llama.cpp won't:
   #
@@ -204,9 +204,9 @@ let
     '';
 
   # The llama.cpp the models run on: upstream master by default, the ruriww fork's
-  # binary (ruby-llama-server) for specs with `ruby = true` (presets.nix).
+  # binary (rama-server) for specs with `rama = true` (presets.nix).
   server = withHf "llama-server" (lib.getExe' llama-cpp "llama-server");
-  rubyServer = withHf "ruby-llama-server" (lib.getExe' llama-cpp-ruby "ruby-llama-server");
+  ramaServer = withHf "rama-server" (lib.getExe' llama-cpp-rama "rama-server");
 
   # Every model logs the same way (llama-swap's log view + journal, `logToStdout`
   # in default.nix): -lv 4 = trace, one step above info (prompt-cache and slot
@@ -289,16 +289,16 @@ let
   };
 
   # Main coder on the RTX (CUDA0), full APEX-I-NanoPlus flag set.
-  # s.ruby runs it on the ruriww fork's binary: same llama-server flags (the fork
+  # s.rama runs it on the ruriww fork's binary: same llama-server flags (the fork
   # has --fit/--repack/--cache-idle-slots), plus its Qwen4Exp model-graph
-  # optimizations for the Flash family. The fork is CUDA-only, so a ruby model
+  # optimizations for the Flash family. The fork is CUDA-only, so a rama model
   # must not use igpu MTP drafts or Vulkan0 mmproj offload (image = false,
   # mtp = null, offloadMMProj = false).
   coder = s: {
     inherit (s) name;
     cmd = toString (
       [
-        (if s.ruby or false then rubyServer else server)
+        (if s.rama or false then ramaServer else server)
         "--port \${PORT}"
         "-hf ${s.hf}"
       ]
@@ -506,9 +506,7 @@ let
   checkServeSh =
     s:
     let
-      lines = lib.splitString "\n" (
-        builtins.readFile "${llama-cpp-ruby-src}/launch/${s.forkDir}/serve.sh"
-      );
+      lines = lib.splitString "\n" (builtins.readFile "${rama-src}/launch/${s.forkDir}/serve.sh");
       grab = re: lib.findFirst (m: m != null) null (map (l: builtins.match re l) lines);
       one =
         re: what:
@@ -603,7 +601,7 @@ in
 {
   inherit
     llama-cpp
-    llama-cpp-ruby
+    llama-cpp-rama
     tieredServe
     metaFor
     ;

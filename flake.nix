@@ -45,21 +45,21 @@
       url = "github:ggml-org/llama.cpp/v1.1.1";
       flake = false;
     };
-    # The ruby-llama fork (tiered MoE runtime for Qwen3.8-Flash-Next), straight
+    # The rama fork (tiered MoE runtime for Qwen3.8-Flash-Next), straight
     # from ruriww's main — flake.lock pins the current HEAD at `nix flake
-    # update llama-cpp-ruby`, so "latest commit" without losing reproducibility.
-    # Built the same way as `llama-cpp`, installed as ruby-llama-* so it
+    # update rama`, so "latest commit" without losing reproducibility.
+    # Built the same way as `llama-cpp`, installed as rama-* so it
     # coexists (modules/llm/llama-swap/helpers.nix).
     # PRIVATE repo: every machine needs a CLASSIC PAT with `repo` scope in
     # ~/.netrc (and /root/.netrc for rebuilds). Fine-grained PATs do NOT work
     # for repos owned by someone else, only repos of the token's owner. See README.md.
     # TEMPORARILY pointed at Melody's fork (kept in sync by fast-forward pushes)
     # for the abliteration-LoRA commit that ruriww has not merged yet (Ruby is
-    # away). Before the next `nix flake update llama-cpp-ruby`, fetch ruriww's
+    # away). Before the next `nix flake update rama`, fetch ruriww's
     # main into the fork's main, or this silently pins a fork-only tree.
     # Switch back (once merged upstream) by swapping the two url lines:
-    # llama-cpp-ruby = { url = "github:ruriww/llama.cpp?ref=main"; flake = false; };
-    llama-cpp-ruby = {
+    # rama = { url = "github:ruriww/llama.cpp?ref=main"; flake = false; };
+    rama = {
       url = "github:machineonamission/llama.cpp?ref=main";
       flake = false;
     };

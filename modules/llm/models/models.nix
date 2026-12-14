@@ -24,7 +24,7 @@ let
   # (default + bit-exact). Tuning history lives with it; the entries in vram
   # only differ in the switches SERVE.md lists under "Settings that change outputs".
   flashNextTieredArgs = {
-    name = "RUBY-LLAMA Qwen3.8-Flash-Next (base args)";
+    name = "RAMA Qwen3.8-Flash-Next (base args)";
     quant = "rev4_rbf_m48_a8_a1u7x64 (trellis tiers)";
     tags = [ "qwen3.8-flash" ];
     # serve.sh as the fork ships it, plus local speed-only tuning (no quality
@@ -336,7 +336,7 @@ in
     "Qwen3.8-Flash-Next-Tiered-Exact" = tieredModel (
       flashNextTieredArgs
       // {
-        name = "RUBY-LLAMA Qwen3.8-Flash-Next (bit-exact)";
+        name = "RAMA Qwen3.8-Flash-Next (bit-exact)";
         env = flashNextTieredArgs.env // {
           MOE_DYN_BOOST = "1";
           MOE_DYN_BOOST_THINK = "1";
@@ -353,7 +353,7 @@ in
     "Qwen3.8-Flash-Next-Tiered-NoBoost" = tieredModel (
       flashNextTieredArgs
       // {
-        name = "RUBY-LLAMA Qwen3.8-Flash-Next (Exact Routing)";
+        name = "RAMA Qwen3.8-Flash-Next (Exact Routing)";
         env = flashNextTieredArgs.env // {
           MOE_DYN_BOOST = "1";
           MOE_DYN_BOOST_THINK = "1";
@@ -366,7 +366,7 @@ in
     "Qwen3.8-Flash-Next-Tiered" = tieredModel (
       flashNextTieredArgs
       // {
-        name = "RUBY-LLAMA Qwen3.8-Flash-Next";
+        name = "RAMA Qwen3.8-Flash-Next";
         env = flashNextTieredArgs.env // {
           MOE_DYN_BOOST = "1.25";
           MOE_DYN_BOOST_THINK = "1.1";
@@ -427,7 +427,7 @@ in
     # sm_120, so the FP4 tensor cores are real). Strata runs this format
     # natively — the pinned input ships the engine kernels and the docs/NVFP4.md
     # provisioning flow. Why not the other runtimes:
-    #   * ruby fork / stock llama.cpp: ModelOpt safetensors are not GGUF. The
+    #   * rama fork / stock llama.cpp: ModelOpt safetensors are not GGUF. The
     #     conversion path exists upstream, but llama.cpp's GGUF would run
     #     untiered here — the fork's tiering keys on its own layout,
     #     ffn_{gate,up,down}_exps.t<k> tensors (src/models/qwen4exp.cpp), and a
@@ -515,7 +515,7 @@ in
     #   build_runner_model.py <shard1> <mtp sidecar> Qwen4-...-run.gguf
     #   shard 2 moved to this folder as -00002-of-00002.gguf (serve.sh's PLE)
     "Qwen4-35B-A3B-Tiered" = tieredModel {
-      name = "RUBY TIERED Qwen4 35B A3B FORK";
+      name = "RAMA TIERED Qwen4 35B A3B FORK";
       quant = "VAL-APEX-NanoPlus-V3 (IsValorum, runner layout, MTP merged)";
       # no "moe" tag: stays out of the `moe` selector's warm list until it has
       # actually been run; still selectable directly as llama-swap/<id>
