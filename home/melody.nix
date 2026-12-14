@@ -174,6 +174,9 @@
     filezilla
     lftp
 
+    pay-respects # thefuck replacement (thefuck removed from nixpkgs)
+    btop-cuda
+
   ];
 
   programs.home-manager.enable = true;
@@ -181,6 +184,8 @@
   programs.bash = {
     enable = true;
     historySize = 100000000;
+    # thefuck is gone from nixpkgs; pay-respects is its maintained replacement
+    shellAliases.fuck = "pay-respects";
   };
   # git/gh deliberately NOT managed here (no programs.git, no programs.gh):
   # identity + credential helper live in /etc/gitconfig
