@@ -86,7 +86,7 @@ in
         matchPackage = "@machine-squared/llama-claw";
         servers = {
           llama-claw = {
-            baseURL = if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/";
+            baseURL = if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/v1";
             apiKey = "{file:${secrets}/llama-swap-key}";
           };
           qwen-profiler = {
