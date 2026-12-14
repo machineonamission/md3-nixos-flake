@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
-# scripts/ha-llama-swap-auth.sh — HA voice pipeline + the new llama-swap auth.
+# scripts/ha-llama-swap-auth.sh — HA voice pipeline + llama-swap auth check.
 #
-# Home Assistant's `local_openai` config entry currently points at
-# http://192.168.0.3:9930/v1 (model `voice`) with NO api key. Once llama-swap
-# enforces apiKeys (this repo, modules/llm/llama-swap) that entry gets 401 and
-# the voice pipeline goes silent. This script:
+# llama-swap enforces apiKeys (this repo, modules/llm/llama-swap/default.nix);
+# HA's mcp_assist profile entry ("llama.cpp - llama-swap desktop mcpassist")
+# carries the key in its options. If the agenix twins ever drift
+# (scripts/init-secrets.sh writes both the HM keyfile and the service env from
+# one token), this script catches it and prints the value to paste into HA.
+# This script:
 #   1. confirms the key is installed locally,
 #   2. verifies https://llama-swap.melhome.me/v1 works WITH the key (and
 #      refuses to claim success without it),
 #   3. prints exactly what to change in HA.
 #
-# HA's config entries can't be edited over plain REST; use the UI (or the
-# ha_ws.py websocket helper in ~/Projects/home-assistant-server):
-#   Settings → Integrations → "Local OpenAI" (the LLM behind the voice
-#   pipeline, model `voice`) → ⋮ → Update:
-#     Host: https://llama-swap.melhome.me/v1   (was http://192.168.0.3:9930/v1)
-#     API key: <the value below>                (Bearer)
+# HA's config entries can't be edited over plain REST; use the UI or the
+# ha-mcp options flow:
+#   Settings → Integrations → "llama.cpp - llama-swap desktop mcpassist"
+#   (mcp_assist) → ⋮ → Configure:
+#     API key: <the value below>        (model: jarvis, server type: llama.cpp)
 set -euo pipefail
 
 KEYFILE="$HOME/.config/opencode/secrets/llama-swap-key"
