@@ -20,10 +20,11 @@
   audioModel,
 }:
 let
-  # Shared spec of the four Qwen3.8-Flash-Next-Tiered-* entries in the vram
-  # group (stock, bit-exact, exact-routing, boosted). Tuning history lives with
-  # it; the entries in vram only differ in the switches SERVE.md lists under
-  # "Settings that change outputs". The bare id belongs to the family selector
+  # Shared spec of the five Qwen3.8-Flash-Next-Tiered-* entries in the vram
+  # group (stock, bit-exact, exact-routing, boosted, abliterated). Tuning
+  # history lives with it; the entries in vram only differ in the switches
+  # SERVE.md lists under "Settings that change outputs" (and the abliterated
+  # one's LoRA file). The bare id belongs to the family selector
   # (profiles.nix), which routes to whichever build is already warm.
   flashNextTieredArgs = {
     name = "RAMA Qwen3.8-Flash-Next (base args)";
@@ -86,12 +87,6 @@ let
       # the HF fetch that used to be here is a store duplicate now; same bytes
       # (unsloth/Qwen3.8-Flash-Next-GGUF, sha256 H3t/C5hM...), copied out 2026-12-09.
       "mmproj-F16.gguf" = "/var/lib/llm-models/flash-next/mmproj-F16.gguf";
-      # NVIDIA's abliteration adapter: serve.sh applies it with --lora when the
-      # file is there (fork SERVE.md "Abliteration"). 2.3 MB rank-1 LoRA over the
-      # attention/linear-attention outputs and the shared experts' down
-      # projections only; a dangling symlink here simply turns it off.
-      # mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF, sha256 1d901a08...
-      "abliteration-lora.gguf" = "/var/lib/llm-models/flash-next/abliteration-lora.gguf";
     };
   };
 in
@@ -376,6 +371,26 @@ in
           MOE_DYN_BOOST_THINK = "1.1";
           MOE_PREFILL_K = "0";
           MOE_HOT_BOOST_PREFILL = "1";
+        };
+      }
+    );
+
+    # NVIDIA's abliterated variant: the same tiered build, plus NVIDIA's 2.3 MB
+    # rank-1 adapter (mrfakename/Qwen3.8-Flash-Next-abliterated-GGUF, sha256
+    # 1d901a08...) — serve.sh applies it with --lora only when the file is in
+    # models/ (fork SERVE.md "Abliteration"), and this entry is the only one
+    # that symlinks it, so the four stock builds above stay stock.
+    # Kept OUT of the Qwen3.8-Flash-Next-Tiered family selector on purpose
+    # (no "qwen3.8-flash" tag): the family rides any warm build because those
+    # four differ only in expert-routing env, while the adapter changes what
+    # the model says. Reach it by its own id.
+    "Qwen3.8-Flash-Next-Tiered-Abliterated" = tieredModel (
+      flashNextTieredArgs
+      // {
+        name = "RAMA Qwen3.8-Flash-Next (abliterated)";
+        tags = [ "abliterated" ];
+        files = flashNextTieredArgs.files // {
+          "abliteration-lora.gguf" = "/var/lib/llm-models/flash-next/abliteration-lora.gguf";
         };
       }
     );
