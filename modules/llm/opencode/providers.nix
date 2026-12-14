@@ -40,7 +40,7 @@
     package = "@machine-squared/llama-claw";
     settings = {
       # modelsDiscovery.enabled = true;
-      baseURL = "http://localhost:9930/v1";
+      baseURL = if flavor == "desktop" then "http://localhost:9930/v1" else "https://llama-swap.melhome.me/";
       apiKey = "{file:${secrets}/llama-swap-key}";
     };
   };  
