@@ -176,15 +176,44 @@ in
     };
   };
 
-  # The service is a DynamicUser with a restricted environment, so point the
+  # Static service user instead of the nixpkgs module's DynamicUser: the
+  # dynamic uid is reallocated on every service (re)start, and with
+  # PrivateUsers the cache then lives behind an idmapped bind mount at
+  # /var/cache/private/llama-swap — uid churn orphaned the multi-GB HF cache
+  # there (2026-12-14 incident: llama.cpp could no longer write refs/locks, and
+  # the mount got so inconsistent that even root couldn't repair it without a
+  # restart). A pinned uid means /var/cache/llama-swap keeps the same owner
+  # across reboots, and the tree is a plain directory visible from the host.
+  # Everything else (all hardening except PrivateUsers — pointless without a
+  # userns to pin, and it keeps the idmapped-mount machinery out of the cache
+  # path) is upstream's.
+  users.users.llama-swap = {
+    isSystemUser = true;
+    uid = 967;
+    group = "llama-swap";
+    home = "/var/cache/llama-swap";
+    createHome = false;
+    shell = pkgs.shadow;
+  };
+  users.groups.llama-swap.gid = 967;
+
+  systemd.services.llama-swap.serviceConfig = {
+    User = "llama-swap";
+    Group = "llama-swap";
+    DynamicUser = lib.mkForce false;
+    PrivateUsers = lib.mkForce false;
+  };
+
+  # The service runs with a restricted environment, so point the
   # Vulkan loader straight at Intel's ICD (exposes the iGPU as Vulkan0; the RTX
   # is reached through CUDA).
   systemd.services.llama-swap.environment.VK_ICD_FILENAMES = config.meldesktop.intelIcd;
 
   # Hugging Face auth for llama-server's -hf downloads: melody's `hf auth login`
-  # token, handed to the service as a systemd credential (the DynamicUser can't
-  # read /home; the service manager reads it at start and exposes a private copy
-  # in $CREDENTIALS_DIRECTORY). helpers.nix withHf turns it into $HF_TOKEN. The
+  # token, handed to the service as a systemd credential (ProtectHome keeps
+  # /home unreadable to the service; the service manager reads the token at
+  # start and exposes a private copy in $CREDENTIALS_DIRECTORY). helpers.nix
+  # withHf turns it into $HF_TOKEN. The
   # empty SetCredential is the fallback that makes a missing token file non-fatal
   # (logged out of hf = anonymous downloads, not a dead llama-swap). Picked up at
   # the next service start, so after `hf auth login`: systemctl restart llama-swap.
@@ -199,7 +228,7 @@ in
   };
 
   # Drop-in place for local model files (models.nix `files` paths). Owned by
-  # melody so files can be moved in without root; the DynamicUser service can't
+  # melody so files can be moved in without root; the llama-swap service can't
   # read /home (ProtectHome), but /var/lib is readable.
   systemd.tmpfiles.rules = [ "d /var/lib/llm-models 0755 melody users -" ];
 

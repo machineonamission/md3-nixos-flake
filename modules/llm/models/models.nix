@@ -73,7 +73,7 @@ let
     # The pool set (SERVE.md "Host expert pool"): serve.sh prefers the .rama
     # header over the GGUF when it exists, and the loader opens the four data
     # files next to the header by name — all five must be listed. Written by
-    # make-pool-file.sh (2026-12-09), moved under /var/lib so the DynamicUser
+    # make-pool-file.sh (2026-12-09), moved under /var/lib so the llama-swap
     # service can read them (ProtectHome; /home is invisible to it). The GGUF
     # stays as the fallback for when no pool set is present.
     files = {

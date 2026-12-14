@@ -540,7 +540,7 @@ let
   # A model on the fork's tiered MoE runtime: serve.sh as the fork ships it, only
   # the port is ours (plus the optional local overrides in presets.nix). serve.sh
   # keeps its cap-notice state under $HOME/.cache, so HOME points into
-  # llama-swap's writable cache dir (the service is a DynamicUser).
+  # llama-swap's writable cache dir (the service cannot write a world dir).
   tiered =
     s:
     assert checkServeSh s;
