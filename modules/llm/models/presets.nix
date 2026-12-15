@@ -280,10 +280,10 @@ let
         effort
         efforts
         tags
-        args
         cpus
         cacheRamMiB
         ;
+      args = args ++ ["--spec-draft-n-max 1"];
       # Direct stores into GPU memory (fork SERVE.md §Direct stores): expert-
       # cache slot buffers are CPU-mapped and the uploader stores weights into
       # them directly instead of staging in pinned memory and copying (~105 ->
