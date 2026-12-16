@@ -1,6 +1,8 @@
 #!/bin/sh
 # hyprkeys — live keybinding cheat sheet, straight from the running Hyprland.
-# usage: hyprkeys [filter]   e.g.  hyprkeys clip
+# usage: hyprkeys [-r|--raw] [filter]   e.g.  hyprkeys clip
+RAW=
+if [ "$1" = "-r" ] || [ "$1" = "--raw" ]; then RAW=1; shift; fi
 [ -z "$HYPRLAND_INSTANCE_SIGNATURE" ] && {
   sig=$(ls -1t "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr" 2>/dev/null | grep _ | head -1)
   [ -n "$sig" ] && export HYPRLAND_INSTANCE_SIGNATURE="$sig"
@@ -27,6 +29,7 @@ out=$(hyprctl binds -j 2>/dev/null | jq -r '
   + (if .description != "" then .description else "(" + disp + ")" end)
 ') || { echo "hyprctl binds failed" >&2; exit 1; }
 
+[ -n "$RAW" ] && { printf '%s\n' "$out"; exit 0; }
 printf 'Live keybinds — edit ~/.config/hypr/hyprland.lua, Super+Ctrl+R applies\n\n'
 if [ -n "$*" ]; then
   printf '%s\n' "$out" | grep -i -- "$*"

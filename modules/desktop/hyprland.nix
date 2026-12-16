@@ -37,7 +37,9 @@ in
       hyprlauncher # launcher (Super+R); daemonised for instant open
       wofi # used only as --dmenu picker for cliphist (Super+Shift+V)
       hyprpaper # wallpaper daemon (separate pkg, does NOT ship with hyprland)
-      hyprshot # screenshots (grim/slurp wrapper: region/window/screen + annotations)
+      hyprshot # screenshots (grim/slurp wrapper: region/window/screen)
+      flameshot # ShareX-style: freeze screen, draw arrows/boxes/blur/text ON it (via portal)
+      swappy # fallback annotator: `slurp | grim -g - - | swappy -f -`
       waybar # status bar; config: ~/.config/waybar
       hyprmod # GUI settings app (GTK4/libadwaita); supports Lua configs
       kdePackages.polkit-kde-agent-1 # polkit auth agent (autostarted from lua)
