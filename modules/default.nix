@@ -42,6 +42,7 @@
     ./desktop/plasma.nix # sddm + theme, plasma 6, xorg, kwallet
     ./desktop/flatpak.nix # flatpak + portals
     ./desktop/hyprland.nix # (desktop) optional Hyprland SDDM session (meldesktop.hyprland.enable)
+    ./desktop/themes.nix # dconf/gsettings backend (dark mode; see home/melody.nix gtk)
     ./desktop/remote-desktop.nix # xrdp
 
     # software

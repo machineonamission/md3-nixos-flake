@@ -198,6 +198,19 @@
   # is a read-only store symlink and breaks `gh auth login/refresh`.
 
   # SSH config (raw file — avoids conflict with NixOS programs.ssh module)
+  # Dark mode everywhere: GTK3/4 (Adwaita is built-in and does dark right;
+  # libadwaita apps like hyprmod follow the color-scheme), gsettings for
+  # portal/Firefox, and Qt picks up BreezeDark via kdeglobals.
+  gtk = {
+    enable = true;
+    theme.name = "Adwaita";
+    colorScheme = "dark";
+    iconTheme = {
+      name = "breeze-dark";
+      package = pkgs.kdePackages.breeze-icons;
+    };
+  };
+
   home.file.".ssh/config".text = ''
     Host *
       ForwardAgent no
