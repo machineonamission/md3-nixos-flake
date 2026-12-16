@@ -80,6 +80,8 @@
 
     # HPLIP
     hplip
+    # Live keybinding cheat sheet for the running Hyprland session (jq + hyprctl at runtime).
+    (writeShellScriptBin "hyprkeys" (builtins.readFile ./files/hyprkeys))
 
     # JetBrains IDEs
     clion

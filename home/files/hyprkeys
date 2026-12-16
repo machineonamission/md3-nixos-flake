@@ -1,0 +1,35 @@
+#!/bin/sh
+# hyprkeys — live keybinding cheat sheet, straight from the running Hyprland.
+# usage: hyprkeys [filter]   e.g.  hyprkeys clip
+[ -z "$HYPRLAND_INSTANCE_SIGNATURE" ] && {
+  sig=$(ls -1t "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr" 2>/dev/null | grep _ | head -1)
+  [ -n "$sig" ] && export HYPRLAND_INSTANCE_SIGNATURE="$sig"
+}
+command -v hyprctl >/dev/null 2>&1 || { echo "hyprctl not found (not on Hyprland?)" >&2; exit 1; }
+
+out=$(hyprctl binds -j 2>/dev/null | jq -r '
+  def bit(m): (((. / m) | floor) % 2) == 1;
+  def modstr:
+    (if bit(64) then "SUPER + " else "" end) +
+    (if bit(8)  then "ALT + "   else "" end) +
+    (if bit(4)  then "CTRL + "  else "" end) +
+    (if bit(1)  then "SHIFT + " else "" end);
+  def keystr:
+    (.key
+      | sub("^mouse:272$"; "LMB drag")
+      | sub("^mouse:273$"; "RMB drag")
+      | sub("^mouse_down$"; "scroll down")
+      | sub("^mouse_up$"; "scroll up"));
+  def disp: (.dispatcher | sub("^HL\\.Dispatcher\\("; "") | sub("\\)$"; ""));
+  .[]
+  | ((.modmask | modstr) + keystr) as $k
+  | ($k + "                                                  ")[0:27]
+  + (if .description != "" then .description else "(" + disp + ")" end)
+') || { echo "hyprctl binds failed" >&2; exit 1; }
+
+printf 'Live keybinds — edit ~/.config/hypr/hyprland.lua, Super+Ctrl+R applies\n\n'
+if [ -n "$*" ]; then
+  printf '%s\n' "$out" | grep -i -- "$*"
+else
+  printf '%s\n' "$out"
+fi

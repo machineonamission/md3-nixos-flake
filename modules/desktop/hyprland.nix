@@ -37,12 +37,15 @@ in
       hyprlauncher # launcher (Super+R); daemonised for instant open
       wofi # used only as --dmenu picker for cliphist (Super+Shift+V)
       hyprpaper # wallpaper daemon (separate pkg, does NOT ship with hyprland)
+      hyprshot # screenshots (grim/slurp wrapper: region/window/screen + annotations)
       waybar # status bar; config: ~/.config/waybar
       hyprmod # GUI settings app (GTK4/libadwaita); supports Lua configs
       kdePackages.polkit-kde-agent-1 # polkit auth agent (autostarted from lua)
       wl-clipboard # wl-copy / wl-paste
       cliphist # clipboard history daemon (autostarted from lua)
       # a terminal is konsole (from Plasma)
+      hyprcursor
+      hyprshot
     ];
   };
 }
