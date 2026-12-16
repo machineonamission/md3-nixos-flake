@@ -177,6 +177,7 @@
     pay-respects # thefuck replacement (thefuck removed from nixpkgs)
     btop-cuda
     bambu-studio
+    freecad
 
   ];
 
