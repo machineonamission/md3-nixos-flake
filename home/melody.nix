@@ -209,7 +209,27 @@
       name = "breeze-dark";
       package = pkgs.kdePackages.breeze-icons;
     };
+    # gtk2 is dead upstream (and marked broken on 27.05) — don't own
+    # ~/.gtkrc-2.0, leave the file Plasma left behind alone.
+    gtk2.enable = false;
+    # kde-gtk-config used to write these files; mirror the two settings that
+    # still matter under Wayland into HM's copies so nothing regresses.
+    gtk3.extraConfig = {
+      gtk-cursor-theme-name = "Posy_Cursor";
+      gtk-cursor-theme-size = 32;
+      gtk-font-name = "Atkinson Hyperlegible Next,  10";
+    };
+    gtk4.extraConfig = {
+      gtk-cursor-theme-name = "Posy_Cursor";
+      gtk-cursor-theme-size = 32;
+      gtk-font-name = "Atkinson Hyperlegible Next,  10";
+    };
   };
+
+  # kde-gtk-config (Plasma) created these files before HM did, so the
+  # activation aborts with "would be clobbered" unless HM owns them by force.
+  xdg.configFile."gtk-3.0/settings.ini".force = true;
+  xdg.configFile."gtk-4.0/settings.ini".force = true;
 
   home.file.".ssh/config".text = ''
     Host *
