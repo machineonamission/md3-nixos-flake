@@ -34,8 +34,15 @@ in
     environment.systemPackages = with pkgs; [
       # session bits Hyprland needs that Plasma normally provides
       mako # notification daemon (Plasma's isn't running under Hyprland)
-      wofi # launcher (Super key); config: ~/.config/wofi
-      # hyprpaper ships with hyprland; a terminal is konsole (from Plasma)
+      hyprlauncher # launcher (Super+R); daemonised for instant open
+      wofi # used only as --dmenu picker for cliphist (Super+Shift+V)
+      hyprpaper # wallpaper daemon (separate pkg, does NOT ship with hyprland)
+      waybar # status bar; config: ~/.config/waybar
+      hyprmod # GUI settings app (GTK4/libadwaita); supports Lua configs
+      kdePackages.polkit-kde-agent-1 # polkit auth agent (autostarted from lua)
+      wl-clipboard # wl-copy / wl-paste
+      cliphist # clipboard history daemon (autostarted from lua)
+      # a terminal is konsole (from Plasma)
     ];
   };
 }
