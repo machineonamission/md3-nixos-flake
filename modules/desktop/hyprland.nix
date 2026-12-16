@@ -1,0 +1,41 @@
+# Optional Hyprland session (desktop modes only).
+#
+# Flip `meldesktop.hyprland.enable` in the host config to install Hyprland as an
+# EXTRA SDDM session — Plasma stays installed and is still `defaultSession`, so
+# switching is just: log out → session dropdown → Hyprland. No rebuild per swap;
+# the boolean only controls whether the session exists at all.
+#
+# This module only makes the compositor + a minimal session available.
+# ~/.config/hypr/hyprland.conf is user config (not generated here).
+#
+# Portal bits already exist: desktop/flatpak.nix enables xdg.portal and puts
+# xdg-desktop-portal-kde on systemPackages in every mode, so screenshare /
+# file pickers / KWallet work in Hyprland through the KDE portals unchanged.
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.meldesktop.hyprland;
+in
+{
+  options.meldesktop.hyprland = {
+    enable = lib.mkEnableOption "Hyprland as an extra SDDM session (alongside Plasma)";
+  };
+
+  config = lib.mkIf (config.meldesktop.desktop && cfg.enable) {
+    programs.hyprland = {
+      enable = true;
+      xwayland.enable = true;
+    };
+
+    environment.systemPackages = with pkgs; [
+      # session bits Hyprland needs that Plasma normally provides
+      mako # notification daemon (Plasma's isn't running under Hyprland)
+      wofi # launcher (Super key); config: ~/.config/wofi
+      # hyprpaper ships with hyprland; a terminal is konsole (from Plasma)
+    ];
+  };
+}

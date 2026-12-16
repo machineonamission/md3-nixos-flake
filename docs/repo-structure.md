@@ -83,6 +83,8 @@ NIXOS/
     │   ├── plasma.nix           SDDM "aurora" theme (breeze + AURORA.jpg via
     │   │                        ./sddm/), Plasma 6, Xorg nvidia, KWallet PAM
     │   ├── flatpak.nix          flatpak + portals (portal-kde pkg stays in every mode)
+    │   ├── hyprland.nix         optional extra SDDM session, gated on
+    │   │                        meldesktop.hyprland.enable (host-level boolean)
     │   └── remote-desktop.nix   xrdp → second virtual Plasma X11 session
     │
     ├── programs/                ── software ──

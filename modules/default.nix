@@ -41,6 +41,7 @@
     # graphical desktop (desktop)
     ./desktop/plasma.nix # sddm + theme, plasma 6, xorg, kwallet
     ./desktop/flatpak.nix # flatpak + portals
+    ./desktop/hyprland.nix # (desktop) optional Hyprland SDDM session (meldesktop.hyprland.enable)
     ./desktop/remote-desktop.nix # xrdp
 
     # software

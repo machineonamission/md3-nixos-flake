@@ -28,6 +28,10 @@
   # nix-ld with a big library set + the `run-portable` wrapper (modules/compat/portable.nix).
   programs.portableApps.enable = true;
 
+  # Hyprland as an extra SDDM session next to Plasma (modules/desktop/hyprland.nix).
+  # true = session exists (pick it at login); false = rebuild removes it entirely.
+  meldesktop.hyprland.enable = true;
+
   # agenix: private age key (never in git) for this host — see secrets.nix.
   age.identityPaths = [ "/etc/age/MelDesktop3.key" ];
 
