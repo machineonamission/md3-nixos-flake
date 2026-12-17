@@ -20,6 +20,7 @@
     ./system/locale.nix # timezone, locale
     ./system/fonts.nix
     ./system/networking.nix # hostname, networkmanager, firewall, ssh, warp
+    ./system/avahi.nix # mDNS: <hostname>.local publishing + .local resolution
     ./system/audio.nix # pipewire
     ./system/hass-agent.nix # go-hass-agent: hwmon/GPU temps + power -> Home Assistant
     ./system/vm.nix # podman/docker/any other virtual stuff ig i couldnt find a place to put this

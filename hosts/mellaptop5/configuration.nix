@@ -19,6 +19,7 @@
     ../../modules/programs/git/git.nix # /etc/gitconfig (Melody + gh credential helper)
     ../../modules/programs/gh.nix # systemwide gh (auth = ~/.config/gh, never Nix-managed)
     ../../modules/system/locale.nix # timezone + locale
+    ../../modules/system/avahi.nix # mDNS: <hostname>.local publishing + .local resolution
     ../../modules/programs/rustup
     # the desktop's `opencode serve --service` user unit, so 127.0.0.1:4096 is
     # a managed service instead of whatever shell last happened to spawn it.
@@ -73,8 +74,14 @@
   # 127 before the server ever starts (the reason the card said "Can't reach").
   # nixos-wsl's extraBin lands in /bin, which is on wsl.exe's default PATH.
   wsl.extraBin = [
-    { src = "${pkgs.gawk}/bin/awk"; name = "awk"; }
-    { src = "${pkgs.gnused}/bin/sed"; name = "sed"; }
+    {
+      src = "${pkgs.gawk}/bin/awk";
+      name = "awk";
+    }
+    {
+      src = "${pkgs.gnused}/bin/sed";
+      name = "sed";
+    }
   ];
 
   # The serve unit is a USER unit and nobody is logged in when WSL starts:
