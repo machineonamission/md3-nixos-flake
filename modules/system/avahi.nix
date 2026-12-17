@@ -27,6 +27,7 @@ in
 
     # resolve <name>.local through glibc (ping/ssh/apps)
     nssmdns4 = true;
+    nssmdns6 = true;
 
     settings = {
       server.host-name = lib.mkDefault hostName; # explicit, but also the module default
@@ -35,24 +36,11 @@ in
         disable-publishing = false; # announce our own records
         publish-addresses = true; # A/AAAA alongside the hostname
         # _workstation._tcp only on desktops: hostname pattern -> per-class record
-        publish-workstation = class == "desktop";
+        publish-workstation = true;
+        publish-hinfo = true;
+        # publish-domain = true;
+
       };
     };
-
-    # one machine-readable tag per box, queryable with `avahi-browse -t _http._tcp`
-    # (or dns-sd): browse by the fixed type, filter by the m2.class TXT.
-    extraServiceFiles.m2-class = ''
-      <?xml version="1.0" standalone='no'?><!--*-nxml-*-->
-      <!DOCTYPE service-group SYSTEM "avahi-service.dtd">
-      <service-group>
-        <name>${hostName}-m2</name>
-        <service>
-          <type>_http._tcp</type>
-          <port>80</port>
-          <txt-record>m2.class=${class}</txt-record>
-          <txt-record>m2.host=${hostName}</txt-record>
-        </service>
-      </service-group>
-    '';
   };
 }
